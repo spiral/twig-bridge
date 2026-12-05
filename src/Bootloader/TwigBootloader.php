@@ -11,9 +11,11 @@ use Spiral\Config\ConfiguratorInterface;
 use Spiral\Config\Patch\Append;
 use Spiral\Core\Container\Autowire;
 use Spiral\Core\FactoryInterface;
+use Spiral\Translator\TranslatorInterface;
 use Spiral\Translator\Views\LocaleProcessor;
 use Spiral\Twig\Config\TwigConfig;
 use Spiral\Twig\Extension\ContainerExtension;
+use Spiral\Twig\Extension\TranslatorExtension;
 use Spiral\Twig\TwigCache;
 use Spiral\Twig\TwigEngine;
 use Spiral\Views\Config\ViewsConfig;
@@ -63,15 +65,25 @@ final class TwigBootloader extends Bootloader
     private function twigEngine(
         TwigConfig $config,
         ViewsConfig $viewConfig,
-        FactoryInterface $factory
+        FactoryInterface $factory,
+        ContainerInterface $container
     ): TwigEngine {
         $extensions = [];
+        $hasTranslator = false;
         foreach ($config->getExtensions() as $extension) {
             if ($extension instanceof Autowire) {
                 $extension = $extension->resolve($factory);
             }
 
+            $hasTranslator = $hasTranslator || $extension instanceof TranslatorExtension;
             $extensions[] = $extension;
+        }
+
+        // Added here, not in `init()`: only the final list shows whether the app registered it itself,
+        // and Twig refuses the same extension class twice. Prepended because Twig lets the last
+        // registered extension win a name clash, and the app's own `trans`/`locale` must keep working.
+        if (!$hasTranslator && $container->has(TranslatorInterface::class)) {
+            \array_unshift($extensions, $factory->make(TranslatorExtension::class));
         }
 
         $processors = [];

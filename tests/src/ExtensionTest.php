@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Tests;
 
+use Spiral\Twig\Extension\TranslatorExtension;
 use Spiral\Views\ViewContext;
 use Twig\Extension\CoreExtension;
 
@@ -44,6 +45,13 @@ class ExtensionTest extends BaseTest
             '02:00 CEST',
             $twig->get('extensions:timezone', new ViewContext())
                 ->render(['test_date' => new \DateTime('2021-06-01 00:00', new \DateTimeZone('UTC'))])
+        );
+    }
+
+    public function testTranslatorExtensionSkippedWithoutTranslator(): void
+    {
+        $this->assertFalse(
+            $this->getTwig()->getEnvironment(new ViewContext())->hasExtension(TranslatorExtension::class)
         );
     }
 

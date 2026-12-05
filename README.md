@@ -67,6 +67,33 @@ class TwigExtensionBootloader extends Bootloader
 > **Note**
 > Following methods are available `setOption`, `addExtension`, `addProcessor`.
 
+## Translation
+
+When `Spiral\Translator\TranslatorInterface` is bound (e.g. via `I18nBootloader`), templates get
+a `trans` function and filter, and a `locale()` function:
+
+```twig
+{{ trans('Hello {name}', {name: user.name}) }}
+{{ 'Hello {name}'|trans({name: user.name}, 'domain', 'ru') }}
+<html lang="{{ locale() }}">
+```
+
+Arguments are `parameters`, `domain` and `locale`; all optional. Without a domain the translator's
+default one (`messages`) is used, not the per-view `view-*` domain of `[[...]]` blocks. A missing
+translation renders the source string with placeholders filled in.
+
+> **Note**
+> - `trans()` and `locale()` follow the translator's current locale at render time, while `[[...]]`
+>   blocks use the locale of the view context. When rendering with a context for another locale,
+>   pass it explicitly: `trans('Hello', {}, null, 'ru')`.
+> - The output is escaped. Don't apply `|raw` to a translation that takes untrusted parameters:
+>   placeholders are filled in before escaping, so `|raw` leaves them unescaped as well.
+> - With `autoRegister` enabled (the default in debug mode) every missing string is saved to the
+>   locale catalogue, so translate only static strings, not user content like `comment.body|trans`.
+> - `i18n:index` scans PHP code only, so `trans` strings from templates reach the catalogue only
+>   through `autoRegister` when the page renders.
+> - If your own extension defines `trans` or `locale`, it takes precedence over the bundled one.
+
 ## License:
 
 MIT License (MIT). Please see [`LICENSE`](./LICENSE) for more information. Maintained by [Spiral Scout](https://spiralscout.com).

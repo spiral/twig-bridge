@@ -6,10 +6,13 @@ namespace Spiral\Twig\Tests\Acceptance;
 
 use Spiral\Twig\Exception\SyntaxException;
 use Spiral\Twig\Tests\Acceptance\Fixture\Bomb;
+use Spiral\Views\Exception\RenderException;
 use Spiral\Views\Exception\ViewException;
 use Testo\Assert;
-use Testo\Skip;
 use Testo\Test;
+use Twig\Error\LoaderError;
+use Twig\Error\RuntimeError;
+use Twig\Error\SyntaxError;
 
 /**
  * What the application sees when a view cannot be rendered. Locations are looked up along the exception
@@ -111,7 +114,6 @@ final class ErrorTest extends AcceptanceCase
         Assert::string($this->catch(fn() => $this->render('page'))->getMessage())->contains('outside');
     }
 
-    #[Skip('https://github.com/spiral/twig-bridge/issues/30')]
     public function wrapsRenderTimeErrorsIntoViewException(): void
     {
         $this->project
@@ -120,9 +122,22 @@ final class ErrorTest extends AcceptanceCase
             ->view('missing.twig', '{% include "missing_partial" %}')
             ->view('runtime.twig', '{{ bomb.explode() }}');
 
-        Assert::instanceOf($this->catch(fn() => $this->render('syntax')), ViewException::class);
-        Assert::instanceOf($this->catch(fn() => $this->render('missing')), ViewException::class);
-        Assert::instanceOf($this->catch(fn() => $this->render('runtime', ['bomb' => new Bomb()])), ViewException::class);
+        $syntax = $this->catch(fn() => $this->render('syntax'));
+        Assert::instanceOf($syntax, RenderException::class);
+        Assert::instanceOf($syntax->getPrevious(), SyntaxError::class);
+        Assert::same(\realpath($syntax->getFile()), \realpath($this->project->path('app/views/partial.twig')));
+        Assert::same($syntax->getLine(), 1);
+
+        $missing = $this->catch(fn() => $this->render('missing'));
+        Assert::instanceOf($missing, RenderException::class);
+        Assert::instanceOf($missing->getPrevious(), LoaderError::class);
+        Assert::same(\realpath($missing->getFile()), \realpath($this->project->path('app/views/missing.twig')));
+
+        $runtime = $this->catch(fn() => $this->render('runtime', ['bomb' => new Bomb()]));
+        Assert::instanceOf($runtime, RenderException::class);
+        Assert::instanceOf($runtime->getPrevious(), RuntimeError::class);
+        Assert::instanceOf($runtime->getPrevious()?->getPrevious(), \DomainException::class);
+        Assert::same(\realpath($runtime->getFile()), \realpath($this->project->path('app/views/runtime.twig')));
     }
 
     private function assertChainPointsTo(\Throwable $e, string $view, int $line): void

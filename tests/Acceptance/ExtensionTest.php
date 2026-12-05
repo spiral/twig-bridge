@@ -13,6 +13,7 @@ use Spiral\Twig\Exception\SyntaxException;
 use Spiral\Twig\Extension\ContainerExtension;
 use Spiral\Twig\Tests\Acceptance\Fixture\Clock;
 use Spiral\Twig\Tests\Acceptance\Fixture\GreetingExtension;
+use Spiral\Views\Exception\RenderException;
 use Testo\Assert;
 use Testo\Expect;
 use Testo\Test;
@@ -94,7 +95,9 @@ final class ExtensionTest extends AcceptanceCase
             ->config('views/twig', "return ['options' => ['strict_variables' => true]];")
             ->view('page.twig', '{{ missing }}');
 
-        Expect::exception(RuntimeError::class)->withMessageContaining('missing');
+        Expect::exception(RenderException::class)
+            ->withMessageContaining('missing')
+            ->withPrevious(RuntimeError::class);
 
         $this->render('page');
     }

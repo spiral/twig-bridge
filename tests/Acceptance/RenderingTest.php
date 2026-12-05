@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Tests\Acceptance;
 
+use Spiral\Twig\Bootloader\TwigBootloader;
 use Spiral\Views\Bootloader\ViewsBootloader;
 use Testo\Assert;
 use Testo\Test;
@@ -48,6 +49,35 @@ final class RenderingTest extends AcceptanceCase
             $this->render('page', ['text' => '<b>"x" & y</b>']),
             '<p>&lt;b&gt;&quot;x&quot; &amp; y&lt;/b&gt;</p><p><b>"x" & y</b></p>',
         );
+    }
+
+    public function escapesByTemplateExtensionByDefault(): void
+    {
+        $this->project
+            ->view('script.js.twig', 'var t = "{{ text }}";')
+            ->view('style.css.twig', 'a::after { content: "{{ text }}"; }')
+            ->view('mail.txt.twig', '{{ text }}');
+
+        Assert::same($this->render('script.js.twig', ['text' => '"x"']), 'var t = "\u0022x\u0022";');
+        Assert::same($this->render('style.css.twig', ['text' => '"x"']), 'a::after { content: "\22 x\22 "; }');
+        Assert::same($this->render('mail.txt.twig', ['text' => '<"x">']), '<"x">');
+    }
+
+    public function keepsDefaultAutoescapeWhenConfigFileSetsOtherOptions(): void
+    {
+        $this->project
+            ->config('views/twig', "return ['options' => ['strict_variables' => true]];")
+            ->view('script.js.twig', '"{{ text }}"');
+
+        Assert::same($this->render('script.js.twig', ['text' => '"x"']), '"\u0022x\u0022"');
+    }
+
+    public function escapesEveryTemplateAsHtmlWhenConfigured(): void
+    {
+        $this->project->view('script.js.twig', '"{{ text }}"');
+        $this->container()->get(TwigBootloader::class)->setOption('autoescape', 'html');
+
+        Assert::same($this->render('script.js.twig', ['text' => '"x"']), '"&quot;x&quot;"');
     }
 
     public function passesGlobalVariablesFromViewsConfig(): void

@@ -5,5 +5,4 @@
 /.env
 *.log
 /composer.lock
-/.phpunit.result.cache
 /tests/runtime/

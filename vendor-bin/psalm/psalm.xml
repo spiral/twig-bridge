@@ -10,6 +10,8 @@
     ensureArrayStringOffsetsExist="true"
     addParamDefaultToDocblockType="true"
     strictBinaryOperands="true"
+    resolveFromConfigFile="false"
+    findUnusedCode="false"
 >
     <projectFiles>
         <directory name="src" />

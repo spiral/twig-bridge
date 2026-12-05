@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Tests;
 
+use Testo\Test;
+use Testo\Lifecycle\BeforeTest;
+use Testo\Assert;
 use Spiral\Translator\TranslatorInterface;
 use Spiral\Twig\Bootloader\TwigBootloader;
 use Spiral\Twig\Extension\TranslatorExtension;
@@ -11,7 +14,8 @@ use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 use Spiral\Views\ViewContext;
 
-class TranslatorExtensionTest extends BaseTest
+#[Test]
+final class TranslatorExtensionTest extends BaseTest
 {
     public function defineBootloaders(): array
     {
@@ -22,6 +26,7 @@ class TranslatorExtensionTest extends BaseTest
         ];
     }
 
+    #[BeforeTest]
     protected function setUp(): void
     {
         // I18nBootloader caches the list of locale directories here; a stale list hides new fixtures.
@@ -32,37 +37,28 @@ class TranslatorExtensionTest extends BaseTest
 
     public function testMissingTranslationFallsBackToSource(): void
     {
-        $this->assertSame(
-            'Hello World|Bye World|en',
-            $this->render(
-                "{{ trans('Hello {name}', {name: n}) }}|{{ 'Bye {name}'|trans({name: n}) }}|{{ locale() }}",
-                ['n' => 'World'],
-            ),
-        );
+        Assert::same($this->render(
+            "{{ trans('Hello {name}', {name: n}) }}|{{ 'Bye {name}'|trans({name: n}) }}|{{ locale() }}",
+            ['n' => 'World'],
+        ), 'Hello World|Bye World|en');
     }
 
     public function testTranslatesWithActiveLocale(): void
     {
         $this->getContainer()->get(TranslatorInterface::class)->setLocale('ru');
 
-        $this->assertSame(
-            'Привет, Мир|Привет, Мир|ru',
-            $this->render(
-                "{{ trans('Hello {name}', {name: n}) }}|{{ 'Hello {name}'|trans({name: n}) }}|{{ locale() }}",
-                ['n' => 'Мир'],
-            ),
-        );
+        Assert::same($this->render(
+            "{{ trans('Hello {name}', {name: n}) }}|{{ 'Hello {name}'|trans({name: n}) }}|{{ locale() }}",
+            ['n' => 'Мир'],
+        ), 'Привет, Мир|Привет, Мир|ru');
     }
 
     public function testDomainAndLocaleArguments(): void
     {
-        $this->assertSame(
-            'Здравствуйте, Мир|Привет, Мир',
-            $this->render(
-                "{{ 'Hello {name}'|trans({name: n}, 'custom', 'ru') }}|{{ trans('Hello {name}', {name: n}, null, 'ru') }}",
-                ['n' => 'Мир'],
-            ),
-        );
+        Assert::same($this->render(
+            "{{ 'Hello {name}'|trans({name: n}, 'custom', 'ru') }}|{{ trans('Hello {name}', {name: n}, null, 'ru') }}",
+            ['n' => 'Мир'],
+        ), 'Здравствуйте, Мир|Привет, Мир');
     }
 
     public function testNullAndStringableIds(): void
@@ -74,20 +70,17 @@ class TranslatorExtensionTest extends BaseTest
             }
         };
 
-        $this->assertSame(
-            '|Hello World|Hello {name}',
-            $this->render("{{ nothing|trans }}|{{ obj|trans({name: 'World'}) }}|{{ obj|trans(nothing) }}", [
-                'nothing' => null,
-                'obj' => $stringable,
-            ]),
-        );
+        Assert::same($this->render("{{ nothing|trans }}|{{ obj|trans({name: 'World'}) }}|{{ obj|trans(nothing) }}", [
+            'nothing' => null,
+            'obj' => $stringable,
+        ]), '|Hello World|Hello {name}');
     }
 
     public function testExplicitRegistrationIsNotDuplicated(): void
     {
         $this->getContainer()->get(TwigBootloader::class)->addExtension(TranslatorExtension::class);
 
-        $this->assertSame('Hello', $this->render("{{ 'Hello'|trans }}"));
+        Assert::same($this->render("{{ 'Hello'|trans }}"), 'Hello');
     }
 
     public function testAppExtensionWinsNameClash(): void
@@ -101,7 +94,7 @@ class TranslatorExtensionTest extends BaseTest
             }
         );
 
-        $this->assertSame('app', $this->render('{{ locale() }}'));
+        Assert::same($this->render('{{ locale() }}'), 'app');
     }
 
     private function render(string $template, array $data = []): string

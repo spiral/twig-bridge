@@ -10,16 +10,15 @@
         }
     ],
     "require": {
-        "php": "^8.1",
+        "php": "^8.2",
         "twig/twig": "^3.3.3",
         "spiral/core": "^3.0",
         "spiral/views": "^3.0",
         "spiral/framework": "^3.0"
     },
     "require-dev": {
-        "vimeo/psalm": "^4.23",
-        "spiral/testing": "^2.0",
-        "phpunit/phpunit": "^9.5.20"
+        "bamarni/composer-bin-plugin": "^1.8",
+        "testo/testo": "^0.10.62"
     },
     "autoload": {
         "psr-4": {
@@ -32,7 +31,18 @@
             "Spiral\\Twig\\Tests\\App\\": "tests/app"
         }
     },
+    "scripts": {
+        "psalm": "psalm -c vendor-bin/psalm/psalm.xml",
+        "psalm:baseline": "psalm -c vendor-bin/psalm/psalm.xml --set-baseline=vendor-bin/psalm/psalm-baseline.xml",
+        "psalm:ci": "psalm -c vendor-bin/psalm/psalm.xml --output-format=github --shepherd --show-info=false --stats --threads=4",
+        "test": "vendor/bin/testo"
+    },
     "extra": {
+        "bamarni-bin": {
+            "bin-links": true,
+            "forward-command": false,
+            "target-directory": "vendor-bin"
+        },
         "branch-alias": {
             "dev-master": "2.0.x-dev"
         }
@@ -40,13 +50,8 @@
     "config": {
         "sort-packages": true,
         "allow-plugins": {
+            "bamarni/composer-bin-plugin": true,
             "spiral/composer-publish-plugin": true
-        },
-        "audit": {
-            "ignore-abandoned": {
-                "composer/package-versions-deprecated": "Dev-only, pulled in by vimeo/psalm 4",
-                "webmozart/path-util": "Dev-only, pulled in by vimeo/psalm 4"
-            }
         }
     },
     "minimum-stability": "dev",

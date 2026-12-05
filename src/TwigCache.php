@@ -19,7 +19,7 @@ final class TwigCache implements TwigCacheInterface
     public function generateKey(string $name, string $className): string
     {
         $prefix = \sprintf('%s:%s', $name, $className);
-        $prefix = \preg_replace('/([^A-Za-z0-9]|-)+/', '-', $prefix);
+        $prefix = \preg_replace('/([^A-Za-z0-9]|-)+/', '-', $prefix) ?? throw new \RuntimeException(\preg_last_error_msg());
 
         return \sprintf('%s/%s.php', \rtrim($this->directory, '/') . '/', $prefix);
     }
@@ -45,6 +45,7 @@ final class TwigCache implements TwigCacheInterface
     public function load(string $key): void
     {
         if ($this->files->exists($key)) {
+            /** @psalm-suppress UnresolvableInclude The key is a cache file path built at runtime by generateKey(). */
             include_once $key;
         }
     }
@@ -52,7 +53,7 @@ final class TwigCache implements TwigCacheInterface
     #[\Override]
     public function getTimestamp(string $key): int
     {
-        if ($this->files->exists($key)) {
+        if ($key !== '' && $this->files->exists($key)) {
             return $this->files->time($key);
         }
 

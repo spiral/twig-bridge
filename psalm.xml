@@ -3,9 +3,9 @@
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns="https://getpsalm.org/schema/config"
     xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
-    errorLevel="6"
+    errorLevel="1"
     hoistConstants="true"
-    findUnusedPsalmSuppress="false"
+    findUnusedPsalmSuppress="true"
     findUnusedVariablesAndParams="true"
     ensureArrayStringOffsetsExist="true"
     addParamDefaultToDocblockType="true"
@@ -18,8 +18,4 @@
             <directory name="vendor" />
         </ignoreFiles>
     </projectFiles>
-    <issueHandlers>
-        <!-- Making public classes final would break BC for users who extend them -->
-        <ClassMustBeFinal errorLevel="suppress" />
-    </issueHandlers>
 </psalm>

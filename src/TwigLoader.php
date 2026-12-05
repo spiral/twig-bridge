@@ -8,6 +8,7 @@ use Spiral\Views\ContextInterface;
 use Spiral\Views\Exception\EngineException;
 use Spiral\Views\Exception\LoaderException;
 use Spiral\Views\LoaderInterface;
+use Spiral\Views\ProcessorInterface;
 use Spiral\Views\Traits\ProcessorTrait;
 use Spiral\Views\ViewSource;
 use Twig\Error\LoaderError;
@@ -20,6 +21,9 @@ final class TwigLoader implements TwigLoaderInterface
 
     private ?ContextInterface $context = null;
 
+    /**
+     * @param array<ProcessorInterface> $processors
+     */
     public function __construct(
         private readonly LoaderInterface $loader,
         array $processors,

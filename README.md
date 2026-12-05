@@ -1,71 +1,106 @@
-# Spiral Framework: Twig Adapter
+<p align="center">
+    <a href="https://spiral.dev"><img alt="Spiral Framework" src="https://github.com/spiral/.github/raw/main/logo.svg" style="display: block"></a>
+</p>
 
-[![PHP Version Require](https://poser.pugx.org/spiral/twig-bridge/require/php)](https://packagist.org/packages/spiral/twig-bridge)
-[![Latest Stable Version](https://poser.pugx.org/spiral/twig-bridge/v/stable)](https://packagist.org/packages/spiral/twig-bridge)
-[![testo](https://github.com/spiral/twig-bridge/actions/workflows/testo.yml/badge.svg)](https://github.com/spiral/twig-bridge/actions)
-[![psalm](https://github.com/spiral/twig-bridge/actions/workflows/static-analysis.yml/badge.svg)](https://github.com/spiral/twig-bridge/actions)
+<p align="center">Twig template engine for Spiral Framework</p>
+
+<div align="center">
+
+[![Documentation](https://img.shields.io/badge/Documentation-blue?style=for-the-badge&logo=gitbook&logoColor=white)](https://spiral.dev/docs/views-twig)
+[![Sponsor](https://img.shields.io/static/v1?style=for-the-badge&label=&message=Sponsor&logo=githubsponsors&logoColor=white&color=%23EA4AAA)](https://github.com/sponsors/spiral)
+
+[![Psalm Level](https://shepherd.dev/github/spiral/twig-bridge/level.svg)](https://shepherd.dev/github/spiral/twig-bridge)
+[![Type Coverage](https://shepherd.dev/github/spiral/twig-bridge/coverage.svg)](https://shepherd.dev/github/spiral/twig-bridge)
 [![Codecov](https://codecov.io/gh/spiral/twig-bridge/branch/2.x/graph/badge.svg)](https://app.codecov.io/gh/spiral/twig-bridge/tree/2.x)
-[![Total Downloads](https://poser.pugx.org/spiral/twig-bridge/downloads)](https://packagist.org/packages/spiral/twig-bridge)
-[![type-coverage](https://shepherd.dev/github/spiral/twig-bridge/coverage.svg)](https://shepherd.dev/github/spiral/twig-bridge)
-[![psalm-level](https://shepherd.dev/github/spiral/twig-bridge/level.svg)](https://shepherd.dev/github/spiral/twig-bridge)
 
-<b>[Documentation](https://spiral.dev/docs/views-twig)</b> | [Framework Bundle](https://github.com/spiral/framework)
+</div>
 
-## Installation
+<br />
 
-The extension requires `spiral/views` package.
+This package registers [Twig](https://twig.symfony.com) as an engine of the Spiral views component, so `*.twig` templates
+render through `ViewsInterface` together with Spiral's view processors, cache and translator.
 
-```
+## Get Started
+
+### Installation
+
+```bash
 composer require spiral/twig-bridge
 ```
 
-To enable extension modify your application by adding `Spiral\Twig\Bootloader\TwigBootloader`:
+[![PHP](https://img.shields.io/packagist/php-v/spiral/twig-bridge.svg?style=flat-square&logo=php)](https://packagist.org/packages/spiral/twig-bridge)
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/spiral/twig-bridge.svg?style=flat-square&logo=packagist)](https://packagist.org/packages/spiral/twig-bridge)
+[![License](https://img.shields.io/packagist/l/spiral/twig-bridge.svg?style=flat-square)](LICENSE)
+[![Total Downloads](https://img.shields.io/packagist/dt/spiral/twig-bridge.svg?style=flat-square)](https://packagist.org/packages/spiral/twig-bridge/stats)
+
+Add `Spiral\Twig\Bootloader\TwigBootloader` to the bootloaders of your application:
 
 ```php
-
 class App extends Kernel
 {
-    /*
-     * List of components and extensions to be automatically registered
-     * within system container on application start.
-     */
     protected const LOAD = [
         // ...
-        
+
         Spiral\Twig\Bootloader\TwigBootloader::class,
     ];
 }
 ```
 
-## Configuration
+Templates also get a `get()` function that returns an entry from the container: `{{ get('<binding>') }}`.
 
-You can enable any custom twig extension by requesting `Spiral\Twig\TwigEngine` in your bootloaders:
+### Configuration
+
+Request `Spiral\Twig\Bootloader\TwigBootloader` in your bootloader to configure the engine before it is created:
 
 ```php
-class TwigExtensionBootloader extends Bootloader 
+class TwigExtensionBootloader extends Bootloader
 {
-    public function boot(TwigEngine $engine)
+    public function init(TwigBootloader $twig): void
     {
-        $engine->addExtension(new Extension());
+        $twig->setOption('strict_variables', true);
+        $twig->addExtension(MyExtension::class);
+        $twig->addProcessor(MyProcessor::class);
     }
 }
 ```
 
-## Lazy Configuration
+- `setOption()` sets an option of the Twig `Environment`.
+- `addExtension()` and `addProcessor()` take a class name, an `Autowire` or an object. Processors are Spiral view
+  processors (`Spiral\Views\ProcessorInterface`) applied to the template source before Twig compiles it.
 
-To configure TwigEngine on demand use functionality provided by `TwigBootloader`:
+The same values can live in `config/views/twig.php` under the `options`, `extensions` and `processors` keys. A key set
+there replaces the bootloader default: an `extensions` list drops the built-in `ContainerExtension` unless you list it.
+
+### Escaping by file extension
+
+By default Twig escapes every template as HTML. To pick the escaping strategy from the template extension, set the
+`autoescape` option to `'name'`:
 
 ```php
-class TwigExtensionBootloader extends Bootloader 
-{
-    public function boot(TwigBootloader $twig)
-    {
-        $twig->addExtension('container.binding');
-    }
-}
+$twig->setOption('autoescape', 'name');
 ```
-> **Note**
-> Following methods are available `setOption`, `addExtension`, `addProcessor`.
+
+or in `config/views/twig.php`:
+
+```php
+return [
+    'options' => [
+        'autoescape' => 'name',
+    ],
+];
+```
+
+The `.twig` suffix is ignored, the extension before it decides:
+
+| Template                        | Escaping       |
+|---------------------------------|----------------|
+| `*.js.twig`, `*.json.twig`      | JavaScript     |
+| `*.css.twig`                    | CSS            |
+| `*.txt.twig`                    | none           |
+| anything else, e.g. `page.twig` | HTML (default) |
+
+Render such templates by their name with the inner extension, e.g. `$views->render('script.js', [...])`. The default is
+planned to become `'name'` in 3.0 ([#31](https://github.com/spiral/twig-bridge/issues/31)).
 
 ## Translation
 
@@ -93,8 +128,3 @@ translation renders the source string with placeholders filled in.
 > - `i18n:index` scans PHP code only, so `trans` strings from templates reach the catalogue only
 >   through `autoRegister` when the page renders.
 > - If your own extension defines `trans` or `locale`, it takes precedence over the bundled one.
-
-## License:
-
-MIT License (MIT). Please see [`LICENSE`](./LICENSE) for more information. Maintained by [Spiral Scout](https://spiralscout.com).
-

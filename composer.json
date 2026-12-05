@@ -47,9 +47,6 @@
             "bin-links": true,
             "forward-command": false,
             "target-directory": "vendor-bin"
-        },
-        "branch-alias": {
-            "dev-master": "2.0.x-dev"
         }
     },
     "config": {

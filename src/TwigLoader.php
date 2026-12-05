@@ -47,7 +47,7 @@ final class TwigLoader implements TwigLoaderInterface
 
         return new Source(
             $source->getCode(),
-            \sprintf('%s:%s', $source->getNamespace(), $source->getName()),
+            \sprintf('%s:%s.%s', $source->getNamespace(), $source->getName(), (string) $this->loader->getExtension()),
             $source->getFilename()
         );
     }

@@ -8,8 +8,10 @@ use Testo\Test;
 use Testo\Assert;
 use Testo\Expect;
 use Spiral\Twig\Exception\SyntaxException;
+use Spiral\Twig\TwigEngine;
 use Spiral\Views\Context\ValueDependency;
 use Spiral\Views\ViewContext;
+use Spiral\Views\ViewLoader;
 use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 
@@ -79,6 +81,25 @@ final class EngineTest extends BaseTest
         Expect::exception(LoaderError::class)->withMessageContaining('absent');
 
         $this->getTwig()->get('other:include-missing', new ViewContext())->render([]);
+    }
+
+    public function testRenderDottedName(): void
+    {
+        $twig = $this->getTwig();
+
+        Assert::same($twig->get('dotted.html.twig', new ViewContext())->render(['title' => '<x>']), '<b>&lt;x&gt;</b>');
+    }
+
+    public function testNameAutoescapeFollowsTemplateExtension(): void
+    {
+        $twig = (new TwigEngine(options: ['autoescape' => 'name']))
+            ->withLoader(new ViewLoader(['default' => [__DIR__ . '/../app/views/default']]));
+
+        $html = $twig->get('dotted.html.twig', new ViewContext())->render(['title' => '"x"']);
+        $js = $twig->get('dotted.js.twig', new ViewContext())->render(['title' => '"x"']);
+
+        Assert::same($html, '<b>&quot;x&quot;</b>');
+        Assert::same($js, 'var t = "\u0022x\u0022";');
     }
 
     public function testSyntaxException(): void

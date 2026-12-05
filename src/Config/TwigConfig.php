@@ -18,9 +18,13 @@ final class TwigConfig extends InjectableConfig
         'processors' => [],
     ];
 
+    /**
+     * Twig environment options; `autoescape` defaults to `'name'`, picking the escaper by template extension.
+     */
     public function getOptions(): array
     {
-        return $this->config['options'];
+        // Not in the bootloader defaults: a config file with its own `options` replaces that array as a whole.
+        return $this->config['options'] + ['autoescape' => 'name'];
     }
 
     /**

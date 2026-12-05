@@ -23,7 +23,21 @@ final class ConfigTest extends BaseTest
             'options' => ['option' => 'value'],
         ]);
 
-        Assert::same($config->getOptions(), ['option' => 'value']);
+        Assert::same($config->getOptions(), ['option' => 'value', 'autoescape' => 'name']);
+    }
+
+    public function testAutoescapeDefaultsToName(): void
+    {
+        Assert::same((new TwigConfig())->getOptions(), ['autoescape' => 'name']);
+    }
+
+    public function testExplicitAutoescapeWins(): void
+    {
+        foreach (['html', false] as $value) {
+            $config = new TwigConfig(['options' => ['autoescape' => $value]]);
+
+            Assert::same($config->getOptions(), ['autoescape' => $value]);
+        }
     }
 
     public function testWireConfigString(): void

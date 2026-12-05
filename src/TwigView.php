@@ -14,6 +14,7 @@ final class TwigView implements ViewInterface
     ) {
     }
 
+    #[\Override]
     public function render(array $data = []): string
     {
         return $this->wrapper->render($data);

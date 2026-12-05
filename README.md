@@ -4,7 +4,7 @@
 [![Latest Stable Version](https://poser.pugx.org/spiral/twig-bridge/v/stable)](https://packagist.org/packages/spiral/twig-bridge)
 [![testo](https://github.com/spiral/twig-bridge/actions/workflows/testo.yml/badge.svg)](https://github.com/spiral/twig-bridge/actions)
 [![psalm](https://github.com/spiral/twig-bridge/actions/workflows/static-analysis.yml/badge.svg)](https://github.com/spiral/twig-bridge/actions)
-[![Codecov](https://codecov.io/gh/spiral/twig-bridge/branch/master/graph/badge.svg)](https://codecov.io/gh/spiral/twig-bridge/)
+[![Codecov](https://codecov.io/gh/spiral/twig-bridge/branch/2.x/graph/badge.svg)](https://app.codecov.io/gh/spiral/twig-bridge/tree/2.x)
 [![Total Downloads](https://poser.pugx.org/spiral/twig-bridge/downloads)](https://packagist.org/packages/spiral/twig-bridge)
 [![type-coverage](https://shepherd.dev/github/spiral/twig-bridge/coverage.svg)](https://shepherd.dev/github/spiral/twig-bridge)
 [![psalm-level](https://shepherd.dev/github/spiral/twig-bridge/level.svg)](https://shepherd.dev/github/spiral/twig-bridge)

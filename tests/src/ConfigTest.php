@@ -8,6 +8,7 @@ use Spiral\Core\Container\Autowire;
 use Spiral\Twig\Bootloader\TwigBootloader;
 use Spiral\Twig\Config\TwigConfig;
 use Spiral\Twig\Exception\ConfigException;
+use Spiral\Twig\TwigEngine;
 use Spiral\Views\Processor\ContextProcessor;
 use Testo\Assert;
 use Testo\Expect;
@@ -94,6 +95,37 @@ final class ConfigTest extends BaseTest
         Expect::exception(ConfigException::class);
 
         (new TwigConfig(['processors' => [null]]))->getProcessors();
+    }
+
+    public function testNonArrayEntryThrowsConfigException(): never
+    {
+        Expect::exception(ConfigException::class);
+
+        (new TwigConfig(['options' => 'debug']))->getOptions();
+    }
+
+    public function testEmptyClassNameThrowsConfigException(): never
+    {
+        Expect::exception(ConfigException::class);
+
+        (new TwigConfig(['extensions' => ['']]))->getExtensions();
+    }
+
+    public function testObjectOfWrongTypeThrowsConfigException(): void
+    {
+        $this->getContainer()->get(TwigBootloader::class)->addProcessor(new CoreExtension());
+
+        try {
+            $this->getContainer()->get(TwigEngine::class);
+            Assert::fail('The engine was built with an extension in place of a processor.');
+        } catch (\Throwable $e) {
+            // The container wraps errors raised by a factory into its own exceptions.
+            while (!$e instanceof ConfigException && $e->getPrevious() !== null) {
+                $e = $e->getPrevious();
+            }
+
+            Assert::instanceOf($e, ConfigException::class);
+        }
     }
 
     public function testDebugConfig(): void

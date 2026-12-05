@@ -20,47 +20,57 @@ final class TwigConfig extends InjectableConfig
 
     /**
      * Twig environment options; `autoescape` defaults to `'name'`, picking the escaper by template extension.
+     *
+     * @throws ConfigException
      */
     public function getOptions(): array
     {
         // Not in the bootloader defaults: a config file with its own `options` replaces that array as a whole.
-        return $this->config['options'] + ['autoescape' => 'name'];
+        return $this->section('options') + ['autoescape' => 'name'];
     }
 
     /**
-     * @return Autowire[]
+     * @return list<Autowire|object> Configured objects are returned as is, class names are wrapped in Autowire.
+     * @throws ConfigException
      */
     public function getExtensions(): array
     {
-        $extensions = [];
-        foreach ($this->config['extensions'] as $extension) {
-            if (is_object($extension) && !$extension instanceof Autowire) {
-                $extensions[] = $extension;
-                continue;
-            }
-
-            $extensions[] = $this->wire($extension);
-        }
-
-        return $extensions;
+        return $this->wireAll($this->section('extensions'));
     }
 
     /**
-     * @return Autowire[]
+     * @return list<Autowire|object> Configured objects are returned as is, class names are wrapped in Autowire.
+     * @throws ConfigException
      */
     public function getProcessors(): array
     {
-        $processors = [];
-        foreach ($this->config['processors'] as $processor) {
-            if (is_object($processor) && !$processor instanceof Autowire) {
-                $processors[] = $processor;
-                continue;
-            }
+        return $this->wireAll($this->section('processors'));
+    }
 
-            $processors[] = $this->wire($processor);
+    /**
+     * @throws ConfigException
+     */
+    private function section(string $key): array
+    {
+        /** @var mixed $value */
+        $value = $this->config[$key] ?? [];
+
+        return \is_array($value) ? $value : throw new ConfigException(\sprintf('The `%s` view config entry must be an array.', $key));
+    }
+
+    /**
+     * @return list<Autowire|object>
+     * @throws ConfigException
+     */
+    private function wireAll(array $items): array
+    {
+        $result = [];
+        /** @var mixed $item */
+        foreach ($items as $item) {
+            $result[] = \is_object($item) ? $item : $this->wire($item);
         }
 
-        return $processors;
+        return $result;
     }
 
     /**
@@ -68,11 +78,7 @@ final class TwigConfig extends InjectableConfig
      */
     private function wire(mixed $item): Autowire
     {
-        if ($item instanceof Autowire) {
-            return $item;
-        }
-
-        if (is_string($item)) {
+        if (\is_string($item) && $item !== '') {
             return new Autowire($item);
         }
 

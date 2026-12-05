@@ -71,6 +71,10 @@ class TwigExtensionBootloader extends Bootloader
 The same values can live in `config/views/twig.php` under the `options`, `extensions` and `processors` keys. A key set
 there replaces the bootloader default: an `extensions` list drops the built-in `ContainerExtension` unless you list it.
 
+Compiled templates go to the Spiral view cache when it is enabled (`VIEW_CACHE`, `cache.enable` in `config/views.php`),
+and the Twig `cache` option is ignored then. With the view cache disabled, the `cache` option applies, e.g.
+`$twig->setOption('cache', directory('runtime') . 'twig')`.
+
 ### Escaping by file extension
 
 By default Twig escapes every template as HTML. To pick the escaping strategy from the template extension, set the

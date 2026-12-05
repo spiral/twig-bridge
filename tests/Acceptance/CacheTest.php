@@ -32,6 +32,29 @@ final class CacheTest extends AcceptanceCase
         Assert::count($this->project->cachedFiles(), 0);
     }
 
+    public function writesToTwigCacheOptionWhenViewCacheIsDisabled(): void
+    {
+        $this->project
+            ->config('views/twig', "return ['options' => ['cache' => directory('root') . 'twig-cache']];")
+            ->view('page.twig', 'twig cache');
+
+        Assert::same($this->render('page'), 'twig cache');
+        Assert::count($this->twigCacheFiles(), 1);
+        Assert::count($this->project->cachedFiles(), 0);
+    }
+
+    public function viewCacheTakesPrecedenceOverTwigCacheOption(): void
+    {
+        $this->project
+            ->enableCache()
+            ->config('views/twig', "return ['options' => ['cache' => directory('root') . 'twig-cache']];")
+            ->view('page.twig', 'view cache');
+
+        Assert::same($this->render('page'), 'view cache');
+        Assert::count($this->project->cachedFiles(), 1);
+        Assert::count($this->twigCacheFiles(), 0);
+    }
+
     public function servesCompiledTemplateAfterRestartUntilReset(): void
     {
         $this->project
@@ -96,6 +119,14 @@ final class CacheTest extends AcceptanceCase
         $this->views()->reset('page');
 
         Assert::same($this->render('page'), 'x');
+    }
+
+    /**
+     * @return list<string> Compiled templates Twig's `FilesystemCache` wrote under `twig-cache`.
+     */
+    private function twigCacheFiles(): array
+    {
+        return \glob($this->project->path('twig-cache') . '/*/*.php') ?: [];
     }
 
     private function assertSubprocessRenders(string $view, array $data, string $expected): void

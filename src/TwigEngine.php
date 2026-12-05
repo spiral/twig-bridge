@@ -23,20 +23,19 @@ final class TwigEngine implements EngineInterface
 
     private ?LoaderInterface $loader = null;
     private ?Environment $environment = null;
-    private readonly TwigCacheInterface|bool|null $cache;
 
     /**
+     * @param TwigCacheInterface|bool|null $cache A Twig cache takes precedence over the `cache` option; `null` or a
+     *        bool leaves that option in effect.
      * @param ExtensionInterface[] $extensions
      * @param ProcessorInterface[] $processors
      */
     public function __construct(
-        TwigCacheInterface|bool|null $cache = null,
+        private readonly TwigCacheInterface|bool|null $cache = null,
         private readonly array $options = [],
         private readonly array $extensions = [],
         private readonly array $processors = [],
-    ) {
-        $this->cache = $cache ?? false;
-    }
+    ) {}
 
     #[\Override]
     public function withLoader(LoaderInterface $loader): EngineInterface
@@ -49,7 +48,10 @@ final class TwigEngine implements EngineInterface
             $this->options,
         );
 
-        $engine->environment->setCache($this->cache instanceof TwigCacheInterface ? $this->cache : false);
+        if ($this->cache instanceof TwigCacheInterface) {
+            $engine->environment->setCache($this->cache);
+        }
+
         foreach ($this->extensions as $extension) {
             $engine->environment->addExtension($extension);
         }

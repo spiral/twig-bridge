@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Tests;
 
+use Testo\Test;
+use Testo\Assert;
 use Spiral\Twig\Extension\TranslatorExtension;
 use Spiral\Views\ViewContext;
 use Twig\Extension\CoreExtension;
 
-class ExtensionTest extends BaseTest
+#[Test]
+final class ExtensionTest extends BaseTest
 {
     protected string $x;
 
@@ -22,16 +25,10 @@ class ExtensionTest extends BaseTest
         $this->getContainer()->bind('test', $this);
 
         $this->x = 'XXX';
-        $this->assertSame(
-            'Get from: XXX',
-            $this->getTwig()->get('get', new ViewContext())->render([])
-        );
+        Assert::same($this->getTwig()->get('get', new ViewContext())->render([]), 'Get from: XXX');
 
         $this->x = 'YYY';
-        $this->assertSame(
-            'Get from: YYY',
-            $this->getTwig()->get('get', new ViewContext())->render([])
-        );
+        Assert::same($this->getTwig()->get('get', new ViewContext())->render([]), 'Get from: YYY');
     }
 
     public function testGlobalExtension(): void
@@ -41,18 +38,13 @@ class ExtensionTest extends BaseTest
         $extension = $env->getExtension(CoreExtension::class);
         $extension->setTimezone('Europe/Paris');
 
-        $this->assertSame(
-            '02:00 CEST',
-            $twig->get('extensions:timezone', new ViewContext())
-                ->render(['test_date' => new \DateTime('2021-06-01 00:00', new \DateTimeZone('UTC'))])
-        );
+        Assert::same($twig->get('extensions:timezone', new ViewContext())
+            ->render(['test_date' => new \DateTime('2021-06-01 00:00', new \DateTimeZone('UTC'))]), '02:00 CEST');
     }
 
     public function testTranslatorExtensionSkippedWithoutTranslator(): void
     {
-        $this->assertFalse(
-            $this->getTwig()->getEnvironment(new ViewContext())->hasExtension(TranslatorExtension::class)
-        );
+        Assert::false($this->getTwig()->getEnvironment(new ViewContext())->hasExtension(TranslatorExtension::class));
     }
 
     public function testCustomExtension(): void
@@ -61,9 +53,6 @@ class ExtensionTest extends BaseTest
         $env = $twig->getEnvironment(new ViewContext());
         $env->addExtension(new PrefixExtension());
 
-        $this->assertSame(
-            'hellotest_prefix',
-            $twig->get('extensions:prefix', new ViewContext())->render(['test_word' => 'hello'])
-        );
+        Assert::same($twig->get('extensions:prefix', new ViewContext())->render(['test_word' => 'hello']), 'hellotest_prefix');
     }
 }

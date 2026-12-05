@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Tests;
 
+use Testo\Test;
+use Testo\Assert;
 use Spiral\Core\Container\Autowire;
 use Spiral\Twig\Bootloader\TwigBootloader;
 use Spiral\Twig\Config\TwigConfig;
 use Spiral\Views\Processor\ContextProcessor;
 use Twig\Extension\CoreExtension;
 
-class ConfigTest extends BaseTest
+#[Test]
+final class ConfigTest extends BaseTest
 {
     public function testOptions(): void
     {
@@ -18,7 +21,7 @@ class ConfigTest extends BaseTest
             'options' => ['option' => 'value'],
         ]);
 
-        $this->assertSame(['option' => 'value'], $config->getOptions());
+        Assert::same($config->getOptions(), ['option' => 'value']);
     }
 
     public function testWireConfigString(): void
@@ -27,10 +30,7 @@ class ConfigTest extends BaseTest
             'processors' => [ContextProcessor::class],
         ]);
 
-        $this->assertInstanceOf(
-            ContextProcessor::class,
-            $config->getProcessors()[0]->resolve($this->getContainer())
-        );
+        Assert::instanceOf($config->getProcessors()[0]->resolve($this->getContainer()), ContextProcessor::class);
     }
 
     public function testWireConfigExtensions(): void
@@ -39,10 +39,7 @@ class ConfigTest extends BaseTest
             'extensions' => [CoreExtension::class],
         ]);
 
-        $this->assertInstanceOf(
-            CoreExtension::class,
-            $config->getExtensions()[0]->resolve($this->getContainer())
-        );
+        Assert::instanceOf($config->getExtensions()[0]->resolve($this->getContainer()), CoreExtension::class);
     }
 
     public function testWireConfig(): void
@@ -53,10 +50,7 @@ class ConfigTest extends BaseTest
             ],
         ]);
 
-        $this->assertInstanceOf(
-            ContextProcessor::class,
-            $config->getProcessors()[0]->resolve($this->getContainer())
-        );
+        Assert::instanceOf($config->getProcessors()[0]->resolve($this->getContainer()), ContextProcessor::class);
     }
 
     public function testDebugConfig(): void
@@ -66,6 +60,6 @@ class ConfigTest extends BaseTest
 
         $config = $this->getContainer()->get(TwigConfig::class);
 
-        $this->assertEquals(true, $config->getOptions()['debug']);
+        Assert::equals($config->getOptions()['debug'], true);
     }
 }

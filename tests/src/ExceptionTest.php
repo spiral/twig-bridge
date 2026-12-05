@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Tests;
 
+use Testo\Test;
+use Testo\Expect;
 use Spiral\Twig\TwigEngine;
 use Spiral\Twig\TwigLoader;
 use Spiral\Views\Exception\EngineException;
 use Spiral\Views\ViewContext;
 use Spiral\Views\ViewLoader;
 
-class ExceptionTest extends BaseTest
+#[Test]
+final class ExceptionTest extends BaseTest
 {
     public function testNoLoader(): void
     {
-        $this->expectException(EngineException::class);
+        Expect::exception(EngineException::class);
 
         $twig = new TwigEngine(null, []);
         $twig->getLoader();
@@ -22,7 +25,7 @@ class ExceptionTest extends BaseTest
 
     public function testNoEnvironment(): void
     {
-        $this->expectException(EngineException::class);
+        Expect::exception(EngineException::class);
 
         $twig = new TwigEngine(null, []);
         $twig->getEnvironment(new ViewContext());
@@ -30,7 +33,7 @@ class ExceptionTest extends BaseTest
 
     public function testLoaderNoContext(): void
     {
-        $this->expectException(EngineException::class);
+        Expect::exception(EngineException::class);
 
         $l = new ViewLoader([]);
 

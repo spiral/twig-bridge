@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Tests;
 
+use Testo\Test;
+use Testo\Assert;
+use Testo\Expect;
 use Spiral\Twig\Exception\SyntaxException;
 use Spiral\Views\Context\ValueDependency;
 use Spiral\Views\ViewContext;
 use Twig\Error\RuntimeError;
 
-class EngineTest extends BaseTest
+#[Test]
+final class EngineTest extends BaseTest
 {
     public function testList(): void
     {
@@ -17,24 +21,18 @@ class EngineTest extends BaseTest
             ->getLoader()
             ->list();
 
-        $this->assertContains('default:test', $views);
-        $this->assertContains('other:test', $views);
+        Assert::contains($views, 'default:test');
+        Assert::contains($views, 'other:test');
     }
 
     public function testRender(): void
     {
         $twig = $this->getTwig();
-        $this->assertSame(
-            'test',
-            $twig->get('test', new ViewContext())
-                ->render([])
-        );
+        Assert::same($twig->get('test', new ViewContext())
+            ->render([]), 'test');
 
-        $this->assertSame(
-            'other test',
-            $twig->get('other:test', new ViewContext())
-                ->render([])
-        );
+        Assert::same($twig->get('other:test', new ViewContext())
+            ->render([]), 'other test');
     }
 
     public function testRenderInContext(): void
@@ -43,16 +41,13 @@ class EngineTest extends BaseTest
         $ctx = $ctx->withDependency(new ValueDependency('name', 'Test'));
 
         $twig = $this->getTwig();
-        $this->assertSame(
-            'hello Anton of Test',
-            $twig->get('other:ctx', $ctx)
-                ->render(['name' => 'Anton'])
-        );
+        Assert::same($twig->get('other:ctx', $ctx)
+            ->render(['name' => 'Anton']), 'hello Anton of Test');
     }
 
     public function testRenderBlockException(): void
     {
-        $this->expectException(RuntimeError::class);
+        Expect::exception(RuntimeError::class);
 
         $ctx = new ViewContext();
 
@@ -67,11 +62,8 @@ class EngineTest extends BaseTest
         $message = 'hello test';
         $twig = $this->getTwig();
 
-        $this->assertSame(
-            $message,
-            $twig->get('other:block', $ctx)
-                ->renderBlock('test_block', ['message' => $message])
-        );
+        Assert::same($twig->get('other:block', $ctx)
+            ->renderBlock('test_block', ['message' => $message]), $message);
     }
 
     public function testSyntaxException(): void
@@ -80,9 +72,9 @@ class EngineTest extends BaseTest
         try {
             $twig->compile('other:error', new ViewContext());
         } catch (SyntaxException $e) {
-            $this->assertStringContainsString('end of template', $e->getMessage());
-            $this->assertStringContainsString('error.twig', $e->getFile());
-            $this->assertSame(2, $e->getLine());
+            Assert::string($e->getMessage())->contains('end of template');
+            Assert::string($e->getFile())->contains('error.twig');
+            Assert::same($e->getLine(), 2);
         }
     }
 }

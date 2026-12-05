@@ -1,8 +1,9 @@
-.idea/
-.env
-composer.lock
-vendor/
-*.db
-.phpunit.result.cache
-clover.xml
-tests/runtime/
+/.*/
+!/.github/
+/runtime/
+/vendor/
+/.env
+*.log
+/composer.lock
+/.phpunit.result.cache
+/tests/runtime/

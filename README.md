@@ -73,11 +73,23 @@ there replaces the bootloader default: an `extensions` list drops the built-in `
 
 ### Escaping by file extension
 
-By default Twig escapes every template as HTML. To pick the escaping strategy from the template extension, set the
-`autoescape` option to `'name'`:
+The engine sets the Twig `autoescape` option to `'name'`, so the escaping strategy follows the template extension. The
+`.twig` suffix is ignored, the extension before it decides:
+
+| Template                        | Escaping   |
+|---------------------------------|------------|
+| `*.js.twig`, `*.json.twig`      | JavaScript |
+| `*.css.twig`                    | CSS        |
+| `*.txt.twig`                    | none       |
+| anything else, e.g. `page.twig` | HTML       |
+
+Render such templates by their full file name, e.g. `$views->render('script.js.twig', [...])`: a name with a dot is
+looked up as is.
+
+To escape every template as HTML, as Twig does by default, set the option explicitly:
 
 ```php
-$twig->setOption('autoescape', 'name');
+$twig->setOption('autoescape', 'html');
 ```
 
 or in `config/views/twig.php`:
@@ -85,22 +97,10 @@ or in `config/views/twig.php`:
 ```php
 return [
     'options' => [
-        'autoescape' => 'name',
+        'autoescape' => 'html',
     ],
 ];
 ```
-
-The `.twig` suffix is ignored, the extension before it decides:
-
-| Template                        | Escaping       |
-|---------------------------------|----------------|
-| `*.js.twig`, `*.json.twig`      | JavaScript     |
-| `*.css.twig`                    | CSS            |
-| `*.txt.twig`                    | none           |
-| anything else, e.g. `page.twig` | HTML (default) |
-
-Render such templates by their name with the inner extension, e.g. `$views->render('script.js', [...])`. The default is
-planned to become `'name'` in 3.0 ([#31](https://github.com/spiral/twig-bridge/issues/31)).
 
 ## Translation
 

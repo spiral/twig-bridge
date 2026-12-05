@@ -49,7 +49,7 @@ final class TwigEngine implements EngineInterface
             $this->options
         );
 
-        $engine->environment->setCache($this->cache instanceof TwigCache ? $this->cache : false);
+        $engine->environment->setCache($this->cache instanceof TwigCacheInterface ? $this->cache : false);
         foreach ($this->extensions as $extension) {
             $engine->environment->addExtension($extension);
         }
@@ -97,7 +97,7 @@ final class TwigEngine implements EngineInterface
     {
         $path = $this->normalize($path);
 
-        if ($this->cache !== null) {
+        if ($this->cache instanceof TwigCache) {
             $this->cache->delete($path, $this->getEnvironment($context)->getTemplateClass($path));
         }
     }

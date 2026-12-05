@@ -38,6 +38,7 @@ final class TwigEngine implements EngineInterface
         $this->cache = $cache ?? false;
     }
 
+    #[\Override]
     public function withLoader(LoaderInterface $loader): EngineInterface
     {
         $engine = clone $this;
@@ -48,7 +49,7 @@ final class TwigEngine implements EngineInterface
             $this->options
         );
 
-        $engine->environment->setCache($this->cache instanceof TwigCache ? $this->cache : false);
+        $engine->environment->setCache($this->cache instanceof TwigCacheInterface ? $this->cache : false);
         foreach ($this->extensions as $extension) {
             $engine->environment->addExtension($extension);
         }
@@ -56,6 +57,7 @@ final class TwigEngine implements EngineInterface
         return $engine;
     }
 
+    #[\Override]
     public function getLoader(): LoaderInterface
     {
         if ($this->loader === null) {
@@ -79,6 +81,7 @@ final class TwigEngine implements EngineInterface
         return $this->environment;
     }
 
+    #[\Override]
     public function compile(string $path, ContextInterface $context): TemplateWrapper
     {
         try {
@@ -89,15 +92,17 @@ final class TwigEngine implements EngineInterface
         }
     }
 
+    #[\Override]
     public function reset(string $path, ContextInterface $context): void
     {
         $path = $this->normalize($path);
 
-        if ($this->cache !== null) {
+        if ($this->cache instanceof TwigCache) {
             $this->cache->delete($path, $this->getEnvironment($context)->getTemplateClass($path));
         }
     }
 
+    #[\Override]
     public function get(string $path, ContextInterface $context): ViewInterface
     {
         return new TwigView($this->compile($path, $context));

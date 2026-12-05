@@ -10,6 +10,7 @@ use Testo\Expect;
 use Spiral\Twig\Exception\SyntaxException;
 use Spiral\Views\Context\ValueDependency;
 use Spiral\Views\ViewContext;
+use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 
 #[Test]
@@ -64,6 +65,20 @@ final class EngineTest extends BaseTest
 
         Assert::same($twig->get('other:block', $ctx)
             ->renderBlock('test_block', ['message' => $message]), $message);
+    }
+
+    public function testIgnoreMissingSkipsAbsentTemplate(): void
+    {
+        $twig = $this->getTwig();
+
+        Assert::same($twig->get('other:ignore-missing', new ViewContext())->render([]), '[]');
+    }
+
+    public function testMissingIncludeThrowsTwigLoaderError(): never
+    {
+        Expect::exception(LoaderError::class)->withMessageContaining('absent');
+
+        $this->getTwig()->get('other:include-missing', new ViewContext())->render([]);
     }
 
     public function testSyntaxException(): void

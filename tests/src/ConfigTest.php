@@ -6,9 +6,11 @@ namespace Spiral\Twig\Tests;
 
 use Testo\Test;
 use Testo\Assert;
+use Testo\Expect;
 use Spiral\Core\Container\Autowire;
 use Spiral\Twig\Bootloader\TwigBootloader;
 use Spiral\Twig\Config\TwigConfig;
+use Spiral\Twig\Exception\ConfigException;
 use Spiral\Views\Processor\ContextProcessor;
 use Twig\Extension\CoreExtension;
 
@@ -51,6 +53,20 @@ final class ConfigTest extends BaseTest
         ]);
 
         Assert::instanceOf($config->getProcessors()[0]->resolve($this->getContainer()), ContextProcessor::class);
+    }
+
+    public function testInvalidExtensionThrowsConfigException(): never
+    {
+        Expect::exception(ConfigException::class);
+
+        (new TwigConfig(['extensions' => [123]]))->getExtensions();
+    }
+
+    public function testInvalidProcessorThrowsConfigException(): never
+    {
+        Expect::exception(ConfigException::class);
+
+        (new TwigConfig(['processors' => [null]]))->getProcessors();
     }
 
     public function testDebugConfig(): void

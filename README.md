@@ -11,7 +11,7 @@
 
 [![Psalm Level](https://shepherd.dev/github/spiral/twig-bridge/level.svg)](https://shepherd.dev/github/spiral/twig-bridge)
 [![Type Coverage](https://shepherd.dev/github/spiral/twig-bridge/coverage.svg)](https://shepherd.dev/github/spiral/twig-bridge)
-[![Codecov](https://codecov.io/gh/spiral/twig-bridge/branch/2.x/graph/badge.svg)](https://app.codecov.io/gh/spiral/twig-bridge/tree/2.x)
+[![Codecov](https://codecov.io/gh/spiral/twig-bridge/branch/3.x/graph/badge.svg)](https://app.codecov.io/gh/spiral/twig-bridge/tree/3.x)
 
 </div>
 

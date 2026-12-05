@@ -16,6 +16,7 @@ final class TwigCache implements TwigCacheInterface
     ) {
     }
 
+    #[\Override]
     public function generateKey(string $name, string $className): string
     {
         $prefix = \sprintf('%s:%s', $name, $className);
@@ -35,11 +36,13 @@ final class TwigCache implements TwigCacheInterface
         }
     }
 
+    #[\Override]
     public function write(string $key, string $content): void
     {
         $this->files->write($key, $content, FilesInterface::RUNTIME, true);
     }
 
+    #[\Override]
     public function load(string $key): void
     {
         if ($this->files->exists($key)) {
@@ -47,6 +50,7 @@ final class TwigCache implements TwigCacheInterface
         }
     }
 
+    #[\Override]
     public function getTimestamp(string $key): int
     {
         if ($this->files->exists($key)) {

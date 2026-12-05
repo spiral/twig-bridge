@@ -32,6 +32,7 @@ final class TwigLoader implements TwigLoaderInterface
         $this->context = $context;
     }
 
+    #[\Override]
     public function getSourceContext(string $name): Source
     {
         if ($this->context === null) {
@@ -48,6 +49,7 @@ final class TwigLoader implements TwigLoaderInterface
         );
     }
 
+    #[\Override]
     public function getCacheKey(string $name): string
     {
         if ($this->context === null) {
@@ -59,11 +61,13 @@ final class TwigLoader implements TwigLoaderInterface
         return \sprintf('%s.%s', $filename, $this->context->getID());
     }
 
+    #[\Override]
     public function isFresh(string $name, int $time): bool
     {
         return \filemtime($this->loader->load($name)->getFilename()) < $time;
     }
 
+    #[\Override]
     public function exists(string $name): bool
     {
         return $this->loader->exists($name);

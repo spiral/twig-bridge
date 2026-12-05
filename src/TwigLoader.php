@@ -6,8 +6,11 @@ namespace Spiral\Twig;
 
 use Spiral\Views\ContextInterface;
 use Spiral\Views\Exception\EngineException;
+use Spiral\Views\Exception\LoaderException;
 use Spiral\Views\LoaderInterface;
 use Spiral\Views\Traits\ProcessorTrait;
+use Spiral\Views\ViewSource;
+use Twig\Error\LoaderError;
 use Twig\Loader\LoaderInterface as TwigLoaderInterface;
 use Twig\Source;
 
@@ -40,7 +43,7 @@ final class TwigLoader implements TwigLoaderInterface
         }
 
         // Apply processors
-        $source = $this->process($this->loader->load($name), $this->context);
+        $source = $this->process($this->load($name), $this->context);
 
         return new Source(
             $source->getCode(),
@@ -56,7 +59,7 @@ final class TwigLoader implements TwigLoaderInterface
             throw new EngineException('Unable to use TwigLoader without given context.');
         }
 
-        $filename = $this->loader->load($name)->getFilename();
+        $filename = $this->load($name)->getFilename();
 
         return \sprintf('%s.%s', $filename, $this->context->getID());
     }
@@ -64,12 +67,26 @@ final class TwigLoader implements TwigLoaderInterface
     #[\Override]
     public function isFresh(string $name, int $time): bool
     {
-        return \filemtime($this->loader->load($name)->getFilename()) < $time;
+        return \filemtime($this->load($name)->getFilename()) < $time;
     }
 
     #[\Override]
     public function exists(string $name): bool
     {
         return $this->loader->exists($name);
+    }
+
+    /**
+     * Twig recognizes a missing template only by its own LoaderError, e.g. for `ignore missing`.
+     *
+     * @throws LoaderError
+     */
+    private function load(string $name): ViewSource
+    {
+        try {
+            return $this->loader->load($name);
+        } catch (LoaderException $e) {
+            throw new LoaderError($e->getMessage(), previous: $e);
+        }
     }
 }

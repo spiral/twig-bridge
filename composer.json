@@ -30,6 +30,7 @@
     "autoload-dev": {
         "psr-4": {
             "Spiral\\Twig\\Tests\\": "tests/src",
+            "Spiral\\Twig\\Tests\\Acceptance\\": "tests/Acceptance",
             "Spiral\\Twig\\Tests\\App\\": "tests/app"
         }
     },

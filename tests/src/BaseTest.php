@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Tests;
 
-use Testo\Lifecycle\BeforeTest;
-use Testo\Lifecycle\AfterTest;
 use Spiral\Boot\Environment;
 use Spiral\Core\Container;
 use Spiral\Core\ContainerScope;
 use Spiral\Views\ViewsInterface;
+use Testo\Lifecycle\AfterTest;
+use Testo\Lifecycle\BeforeTest;
 
 abstract class BaseTest
 {

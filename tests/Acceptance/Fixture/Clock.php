@@ -11,6 +11,5 @@ final class Clock
 {
     public function __construct(
         public readonly string $now = '12:00',
-    ) {
-    }
+    ) {}
 }

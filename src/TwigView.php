@@ -10,9 +10,8 @@ use Twig\TemplateWrapper;
 final class TwigView implements ViewInterface
 {
     public function __construct(
-        private readonly TemplateWrapper $wrapper
-    ) {
-    }
+        private readonly TemplateWrapper $wrapper,
+    ) {}
 
     #[\Override]
     public function render(array $data = []): string

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Tests;
 
-use Testo\Test;
-use Testo\Assert;
 use Spiral\Twig\Extension\TranslatorExtension;
 use Spiral\Views\ViewContext;
+use Testo\Assert;
+use Testo\Test;
 use Twig\Extension\CoreExtension;
 
 #[Test]

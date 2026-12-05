@@ -15,9 +15,8 @@ use Twig\TwigFunction;
 final class TranslatorExtension extends AbstractExtension
 {
     public function __construct(
-        private readonly TranslatorInterface $translator
-    ) {
-    }
+        private readonly TranslatorInterface $translator,
+    ) {}
 
     #[\Override]
     public function getFunctions(): array
@@ -43,7 +42,7 @@ final class TranslatorExtension extends AbstractExtension
         string|\Stringable|null $id,
         ?array $parameters = [],
         ?string $domain = null,
-        ?string $locale = null
+        ?string $locale = null,
     ): string {
         $id = (string) $id;
         if ($id === '') {

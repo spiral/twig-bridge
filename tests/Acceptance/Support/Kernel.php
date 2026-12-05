@@ -32,9 +32,7 @@ final class Kernel extends AbstractKernel
         return $this->bootloaders;
     }
 
-    protected function bootstrap(): void
-    {
-    }
+    protected function bootstrap(): void {}
 
     protected function mapDirectories(array $directories): array
     {

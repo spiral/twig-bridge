@@ -55,6 +55,19 @@ final class ConfigTest extends BaseTest
         Assert::instanceOf($config->getProcessors()[0]->resolve($this->getContainer()), ContextProcessor::class);
     }
 
+    public function testObjectsArePassedAsIs(): void
+    {
+        $processor = new ContextProcessor();
+        $extension = new CoreExtension();
+        $config = new TwigConfig([
+            'processors' => [$processor],
+            'extensions' => [$extension],
+        ]);
+
+        Assert::same($config->getProcessors(), [$processor]);
+        Assert::same($config->getExtensions(), [$extension]);
+    }
+
     public function testInvalidExtensionThrowsConfigException(): never
     {
         Expect::exception(ConfigException::class);

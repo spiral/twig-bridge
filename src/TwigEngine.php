@@ -112,6 +112,7 @@ final class TwigEngine implements EngineInterface
     {
         $path = $this->getLoader()->load($path);
 
-        return \sprintf('%s:%s', $path->getNamespace(), $path->getName());
+        // Twig loads the template again by this name; a dotted name such as `base.html` resolves only with its extension.
+        return \sprintf('%s:%s.%s', $path->getNamespace(), $path->getName(), self::EXTENSION);
     }
 }

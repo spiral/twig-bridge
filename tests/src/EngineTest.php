@@ -7,6 +7,7 @@ namespace Spiral\Twig\Tests;
 use Spiral\Twig\Exception\SyntaxException;
 use Spiral\Twig\TwigEngine;
 use Spiral\Views\Context\ValueDependency;
+use Spiral\Views\Exception\RenderException;
 use Spiral\Views\ViewContext;
 use Spiral\Views\ViewLoader;
 use Testo\Assert;
@@ -50,7 +51,7 @@ final class EngineTest extends BaseTest
 
     public function testRenderBlockException(): void
     {
-        Expect::exception(RuntimeError::class);
+        Expect::exception(RenderException::class)->withPrevious(RuntimeError::class);
 
         $ctx = new ViewContext();
 
@@ -76,9 +77,11 @@ final class EngineTest extends BaseTest
         Assert::same($twig->get('other:ignore-missing', new ViewContext())->render([]), '[]');
     }
 
-    public function testMissingIncludeThrowsTwigLoaderError(): never
+    public function testMissingIncludeThrowsRenderException(): never
     {
-        Expect::exception(LoaderError::class)->withMessageContaining('absent');
+        Expect::exception(RenderException::class)
+            ->withMessageContaining('absent')
+            ->withPrevious(LoaderError::class);
 
         $this->getTwig()->get('other:include-missing', new ViewContext())->render([]);
     }

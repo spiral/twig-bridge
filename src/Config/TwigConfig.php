@@ -62,7 +62,7 @@ final class TwigConfig extends InjectableConfig
     /**
      * @throws ConfigException
      */
-    private function wire(Autowire|string $item): Autowire
+    private function wire(mixed $item): Autowire
     {
         if ($item instanceof Autowire) {
             return $item;

@@ -22,7 +22,7 @@ final class TwigLoader implements TwigLoaderInterface
 
     public function __construct(
         private readonly LoaderInterface $loader,
-        array $processors
+        array $processors,
     ) {
         $this->processors = $processors;
     }
@@ -48,7 +48,7 @@ final class TwigLoader implements TwigLoaderInterface
         return new Source(
             $source->getCode(),
             \sprintf('%s:%s.%s', $source->getNamespace(), $source->getName(), (string) $this->loader->getExtension()),
-            $source->getFilename()
+            $source->getFilename(),
         );
     }
 

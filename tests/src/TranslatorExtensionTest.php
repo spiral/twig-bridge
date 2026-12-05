@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Tests;
 
-use Testo\Test;
-use Testo\Lifecycle\BeforeTest;
-use Testo\Assert;
 use Spiral\Translator\TranslatorInterface;
 use Spiral\Twig\Bootloader\TwigBootloader;
 use Spiral\Twig\Extension\TranslatorExtension;
+use Spiral\Views\ViewContext;
+use Testo\Assert;
+use Testo\Lifecycle\BeforeTest;
+use Testo\Test;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
-use Spiral\Views\ViewContext;
 
 #[Test]
 final class TranslatorExtensionTest extends BaseTest
@@ -22,17 +22,8 @@ final class TranslatorExtensionTest extends BaseTest
         return [
             \Spiral\Boot\Bootloader\ConfigurationBootloader::class,
             \Spiral\Bootloader\I18nBootloader::class,
-            \Spiral\Twig\Bootloader\TwigBootloader::class,
+            TwigBootloader::class,
         ];
-    }
-
-    #[BeforeTest]
-    protected function setUp(): void
-    {
-        // I18nBootloader caches the list of locale directories here; a stale list hides new fixtures.
-        @\unlink($this->rootDirectory() . '/runtime/cache/i18n.locales.php');
-
-        parent::setUp();
     }
 
     public function testMissingTranslationFallsBackToSource(): void
@@ -63,7 +54,7 @@ final class TranslatorExtensionTest extends BaseTest
 
     public function testNullAndStringableIds(): void
     {
-        $stringable = new class () implements \Stringable {
+        $stringable = new class implements \Stringable {
             public function __toString(): string
             {
                 return 'Hello {name}';
@@ -86,15 +77,24 @@ final class TranslatorExtensionTest extends BaseTest
     public function testAppExtensionWinsNameClash(): void
     {
         $this->getContainer()->get(TwigBootloader::class)->addExtension(
-            new class () extends AbstractExtension {
+            new class extends AbstractExtension {
                 public function getFunctions(): array
                 {
-                    return [new TwigFunction('locale', static fn (): string => 'app')];
+                    return [new TwigFunction('locale', static fn(): string => 'app')];
                 }
-            }
+            },
         );
 
         Assert::same($this->render('{{ locale() }}'), 'app');
+    }
+
+    #[BeforeTest]
+    protected function setUp(): void
+    {
+        // I18nBootloader caches the list of locale directories here; a stale list hides new fixtures.
+        @\unlink($this->rootDirectory() . '/runtime/cache/i18n.locales.php');
+
+        parent::setUp();
     }
 
     private function render(string $template, array $data = []): string

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Tests;
 
-use Testo\Test;
-use Testo\Assert;
-use Testo\Expect;
 use Spiral\Core\Container\Autowire;
 use Spiral\Twig\Bootloader\TwigBootloader;
 use Spiral\Twig\Config\TwigConfig;
 use Spiral\Twig\Exception\ConfigException;
 use Spiral\Views\Processor\ContextProcessor;
+use Testo\Assert;
+use Testo\Expect;
+use Testo\Test;
 use Twig\Extension\CoreExtension;
 
 #[Test]

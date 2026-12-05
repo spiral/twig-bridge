@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Tests;
 
-use Testo\Test;
-use Testo\Expect;
 use Spiral\Twig\TwigEngine;
 use Spiral\Twig\TwigLoader;
 use Spiral\Views\Exception\EngineException;
 use Spiral\Views\ViewContext;
 use Spiral\Views\ViewLoader;
+use Testo\Expect;
+use Testo\Test;
 
 #[Test]
 final class ExceptionTest extends BaseTest

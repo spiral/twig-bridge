@@ -23,6 +23,13 @@ final class LocaleProcessorTest extends BaseTest
         ];
     }
 
+    public function testTranslatesBracketedText(): void
+    {
+        $context = (new ViewContext())->withDependency(new ValueDependency(LocaleDependency::NAME, 'ru'));
+
+        Assert::same($this->getTwig()->get('other:locale', $context)->render([]), 'Привет, {name}');
+    }
+
     #[BeforeTest]
     protected function setUp(): void
     {
@@ -30,12 +37,5 @@ final class LocaleProcessorTest extends BaseTest
         @\unlink($this->rootDirectory() . '/runtime/cache/i18n.locales.php');
 
         parent::setUp();
-    }
-
-    public function testTranslatesBracketedText(): void
-    {
-        $context = (new ViewContext())->withDependency(new ValueDependency(LocaleDependency::NAME, 'ru'));
-
-        Assert::same($this->getTwig()->get('other:locale', $context)->render([]), 'Привет, {name}');
     }
 }

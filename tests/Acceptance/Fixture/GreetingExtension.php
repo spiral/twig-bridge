@@ -15,16 +15,15 @@ final class GreetingExtension extends AbstractExtension
 {
     public function __construct(
         private readonly string $greeting = 'Hello',
-    ) {
-    }
+    ) {}
 
     public function getFilters(): array
     {
-        return [new TwigFilter('greet', fn (string $name): string => $this->greeting . ', ' . $name)];
+        return [new TwigFilter('greet', fn(string $name): string => $this->greeting . ', ' . $name)];
     }
 
     public function getFunctions(): array
     {
-        return [new TwigFunction('greeting', fn (): string => $this->greeting)];
+        return [new TwigFunction('greeting', fn(): string => $this->greeting)];
     }
 }

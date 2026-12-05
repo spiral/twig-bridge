@@ -4,32 +4,20 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Tests;
 
-use Testo\Test;
-use Testo\Lifecycle\BeforeTest;
-use Testo\Assert;
 use Spiral\Config\ConfiguratorInterface;
 use Spiral\Files\Files;
 use Spiral\Files\FilesInterface;
 use Spiral\Twig\TwigCache;
 use Spiral\Views\Config\ViewsConfig;
 use Spiral\Views\ViewContext;
+use Testo\Assert;
+use Testo\Lifecycle\BeforeTest;
+use Testo\Test;
 
 #[Test]
 final class CacheTest extends BaseTest
 {
     protected FilesInterface $files;
-
-    #[BeforeTest]
-    public function setUp(): void
-    {
-        parent::setUp();
-
-        $this->files = new Files();
-
-        /** @var ConfiguratorInterface $configurator */
-        $configurator = $this->getContainer()->get(ConfiguratorInterface::class);
-        $configurator->modify(ViewsConfig::CONFIG, new EnableCachePatch());
-    }
 
     public function testCache(): void
     {
@@ -48,5 +36,17 @@ final class CacheTest extends BaseTest
         $cache = new TwigCache($cacheDir);
         Assert::notSame($cache->getTimestamp($cacheDir . '.empty'), 0);
         Assert::same($cache->getTimestamp($cacheDir . '.other'), 0);
+    }
+
+    #[BeforeTest]
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        $this->files = new Files();
+
+        /** @var ConfiguratorInterface $configurator */
+        $configurator = $this->getContainer()->get(ConfiguratorInterface::class);
+        $configurator->modify(ViewsConfig::CONFIG, new EnableCachePatch());
     }
 }

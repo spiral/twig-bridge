@@ -12,9 +12,8 @@ final class TwigCache implements TwigCacheInterface
 {
     public function __construct(
         private readonly string $directory,
-        private readonly FilesInterface $files = new Files()
-    ) {
-    }
+        private readonly FilesInterface $files = new Files(),
+    ) {}
 
     #[\Override]
     public function generateKey(string $name, string $className): string

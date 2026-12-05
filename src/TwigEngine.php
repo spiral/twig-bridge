@@ -33,7 +33,7 @@ final class TwigEngine implements EngineInterface
         TwigCacheInterface|bool|null $cache = null,
         private readonly array $options = [],
         private readonly array $extensions = [],
-        private readonly array $processors = []
+        private readonly array $processors = [],
     ) {
         $this->cache = $cache ?? false;
     }
@@ -46,7 +46,7 @@ final class TwigEngine implements EngineInterface
 
         $engine->environment = new Environment(
             new TwigLoader($engine->loader, $this->processors),
-            $this->options
+            $this->options,
         );
 
         $engine->environment->setCache($this->cache instanceof TwigCacheInterface ? $this->cache : false);

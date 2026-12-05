@@ -31,6 +31,17 @@ final class Project
         \mkdir($this->root . '/app/config', 0777, true);
     }
 
+    public static function fromDirectory(string $root): self
+    {
+        $project = (new \ReflectionClass(self::class))->newInstanceWithoutConstructor();
+        $project->root = $root;
+        $state = \json_decode(\file_get_contents($root . '/bootloaders.json'), true, flags: \JSON_THROW_ON_ERROR);
+        $project->bootloaders = $state['bootloaders'];
+        $project->env = $state['env'];
+
+        return $project;
+    }
+
     public function view(string $path, string $code): self
     {
         $this->write('app/views/' . $path, $code);
@@ -162,17 +173,6 @@ final class Project
             $item->isDir() ? \rmdir($item->getPathname()) : \unlink($item->getPathname());
         }
         \rmdir($this->root);
-    }
-
-    public static function fromDirectory(string $root): self
-    {
-        $project = (new \ReflectionClass(self::class))->newInstanceWithoutConstructor();
-        $project->root = $root;
-        $state = \json_decode(\file_get_contents($root . '/bootloaders.json'), true, flags: \JSON_THROW_ON_ERROR);
-        $project->bootloaders = $state['bootloaders'];
-        $project->env = $state['env'];
-
-        return $project;
     }
 
     private function write(string $relative, string $content): void

@@ -14,9 +14,8 @@ use Twig\TwigFunction;
 final class ContainerExtension extends AbstractExtension
 {
     public function __construct(
-        private readonly ContainerInterface $container
-    ) {
-    }
+        private readonly ContainerInterface $container,
+    ) {}
 
     #[\Override]
     public function getFunctions(): array

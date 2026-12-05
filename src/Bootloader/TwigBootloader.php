@@ -6,7 +6,6 @@ namespace Spiral\Twig\Bootloader;
 
 use Psr\Container\ContainerInterface;
 use Spiral\Boot\Bootloader\Bootloader;
-use Spiral\Views\Bootloader\ViewsBootloader;
 use Spiral\Config\ConfiguratorInterface;
 use Spiral\Config\Patch\Append;
 use Spiral\Core\Container\Autowire;
@@ -18,6 +17,7 @@ use Spiral\Twig\Extension\ContainerExtension;
 use Spiral\Twig\Extension\TranslatorExtension;
 use Spiral\Twig\TwigCache;
 use Spiral\Twig\TwigEngine;
+use Spiral\Views\Bootloader\ViewsBootloader;
 use Spiral\Views\Config\ViewsConfig;
 use Spiral\Views\Processor\ContextProcessor;
 
@@ -28,9 +28,8 @@ final class TwigBootloader extends Bootloader
     ];
 
     public function __construct(
-        private readonly ConfiguratorInterface $config
-    ) {
-    }
+        private readonly ConfiguratorInterface $config,
+    ) {}
 
     public function init(ContainerInterface $container, ViewsBootloader $views): void
     {
@@ -66,7 +65,7 @@ final class TwigBootloader extends Bootloader
         TwigConfig $config,
         ViewsConfig $viewConfig,
         FactoryInterface $factory,
-        ContainerInterface $container
+        ContainerInterface $container,
     ): TwigEngine {
         $extensions = [];
         $hasTranslator = false;

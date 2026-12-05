@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Tests;
 
-use Testo\Test;
-use Testo\Assert;
-use Testo\Expect;
 use Spiral\Twig\Exception\SyntaxException;
 use Spiral\Twig\TwigEngine;
 use Spiral\Views\Context\ValueDependency;
 use Spiral\Views\ViewContext;
 use Spiral\Views\ViewLoader;
+use Testo\Assert;
+use Testo\Expect;
+use Testo\Test;
 use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 

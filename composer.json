@@ -10,7 +10,7 @@
         }
     ],
     "require": {
-        "php": "^8.1",
+        "php": "^8.2",
         "twig/twig": "^3.3.3",
         "spiral/core": "^3.0",
         "spiral/views": "^3.0",

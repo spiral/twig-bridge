@@ -41,6 +41,12 @@
         "sort-packages": true,
         "allow-plugins": {
             "spiral/composer-publish-plugin": true
+        },
+        "audit": {
+            "ignore-abandoned": {
+                "composer/package-versions-deprecated": "Dev-only, pulled in by vimeo/psalm 4",
+                "webmozart/path-util": "Dev-only, pulled in by vimeo/psalm 4"
+            }
         }
     },
     "minimum-stability": "dev",

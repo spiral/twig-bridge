@@ -24,8 +24,11 @@ reports 3.16 or later.
 Find every place that configures a Twig environment taken from the engine: `getEnvironment(` calls followed by
 `addFunction`, `addFilter`, `addTest`, `addGlobal`, `addExtension`, `addRuntimeLoader`, `getExtension(...)->set...`.
 Move each one into a configurator registered in a bootloader's `init()` ([setup.md](setup.md#where-each-kind-of-setup-goes)).
+Where code looks up the `TwigEngine` in `ViewManager::getEngines()` only to use the environment, or builds a second
+`Twig\Environment`, resolve `Twig\Environment` from the container instead, where it is used
+([rendering.md](rendering.md#the-twig-environment-from-the-container)).
 
-Done when no code changes an environment returned by `getEnvironment()`.
+Done when no code changes an environment returned by `getEnvironment()` or the container.
 
 ## 3. Exceptions
 

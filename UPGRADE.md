@@ -152,7 +152,7 @@ Move such setup to a configurator, which runs on every new environment before it
 
 ```php
 // 2.x
-foreach ($container->get(ViewsInterface::class)->getEngines() as $engine) {
+foreach ($container->get(ViewManager::class)->getEngines() as $engine) {
     if ($engine instanceof TwigEngine) {
         $environment = $engine->getEnvironment(new ViewContext());
         $environment->addFunction(new TwigFunction('asset', $asset));
@@ -182,6 +182,34 @@ Dependency values that are `Stringable` objects now reach processors through `re
 The context is reduced to its dependency values: a custom `ContextInterface` implementation is not consulted for its
 `getID()` or `resolveValue()`. Each distinct set of values gets its own environment, kept for the lifetime of the
 engine, so keep dependency values to a small fixed set.
+
+## The Twig environment in the container
+
+New in 3.0 ([#10](https://github.com/spiral/twig-bridge/issues/10)): the container resolves `Twig\Environment` to the
+environment the `ViewManager` singleton renders through in the view context active at that moment. Libraries built on
+Twig no longer need the engine from `ViewManager::getEngines()` or a second Twig instance:
+
+```php
+// 2.x
+foreach ($container->get(ViewManager::class)->getEngines() as $engine) {
+    if ($engine instanceof TwigEngine) {
+        $environment = $engine->getEnvironment(new ViewContext());
+        break;
+    }
+}
+
+// 3.0
+$environment = $container->get(Environment::class);
+```
+
+The binding is not a singleton, so a singleton that takes the environment in its constructor keeps the context of the
+moment it was created; resolve the environment where it is used to follow the current locale. Set up Twig through
+configurators and `TwigEngine::configure()`, not through this environment, which belongs to one view context. See
+"The Twig environment as a service" in the README.
+
+`TwigBootloader` now owns the `Twig\Environment` binding. An application that binds `Twig\Environment` itself, e.g. to a
+separate Twig for mail, has to declare that binding in a bootloader loaded after `TwigBootloader`, or in the `boot()`
+method of any bootloader, which runs after every `init()`; otherwise it is replaced.
 
 ## API
 

@@ -19,8 +19,10 @@ changes; the references below point into their sections.
 - **A fetched view keeps its context.** `$views->get()` freezes the dependency values; the view and every template it
   includes, extends or embeds resolve in them.
 - **Setup reaches every environment only through the bridge** — its config (options, extensions, processors,
-  configurators) and hooks. An environment taken from `TwigEngine::getEnvironment($context)` is one context's
-  environment.
+  configurators) and hooks. An environment taken from `TwigEngine::getEnvironment($context)` or from the container is
+  one context's environment.
+- **`Twig\Environment` in the container is the views' own environment** of the view context active when it is
+  resolved; the binding is not a singleton.
 
 ## Where to go
 
@@ -28,5 +30,6 @@ changes; the references below point into their sections.
 |---|---|
 | Install the bridge, wire bootloaders, `config/views/twig.php`, add an extension, function, filter, global, processor or runtime setting | [references/setup.md](references/setup.md) |
 | Render per locale, `[[...]]` vs `trans()`, global variables, the cache and deploys, render and config errors | [references/rendering.md](references/rendering.md) |
+| Use Twig directly: `createTemplate()`, a library that takes a `Twig\Environment` | [references/rendering.md](references/rendering.md#the-twig-environment-from-the-container) |
 | Escaping by template extension, templates with a dot in the name | README, section "Escaping by file extension" |
 | Upgrade an application from twig-bridge 2.x to 3.0 | [references/upgrade.md](references/upgrade.md) |

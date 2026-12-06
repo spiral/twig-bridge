@@ -106,6 +106,26 @@ final class ConfiguratorTest extends AcceptanceCase
         Assert::same($this->renderInTheme('dark', 'page'), 'dark: Anton');
     }
 
+    public function hookSetsGlobalSeenByCachedView(): void
+    {
+        $this->project
+            ->enableCache()
+            ->view('page.twig', '{{ user }}');
+        $this->container()->get(TwigBootloader::class)->addConfigurator(
+            static fn(Environment $twig) => $twig->addGlobal('user', 'guest'),
+        );
+        $views = $this->container()->get(ViewManager::class);
+        $view = $views->get('page');
+        Assert::same($view->render(), 'guest');
+
+        $this->container()->get(TwigEngine::class)->configure(
+            static fn(Environment $twig) => $twig->addGlobal('user', 'Anton'),
+        );
+
+        Assert::same($views->get('page'), $view);
+        Assert::same($views->render('page'), 'Anton');
+    }
+
     public function configuratorObjectFromBootloaderAppliesInEveryContext(): void
     {
         $this->project->view('page.twig', '{{ "@{theme}"|shout }}');

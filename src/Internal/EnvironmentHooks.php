@@ -15,6 +15,9 @@ use Twig\Environment;
  */
 final class EnvironmentHooks
 {
+    /** Passes over new environments one `configure()` may take; each takes those the previous one created. */
+    private const MAX_PASSES = 100;
+
     /** @var list<\Closure(Environment): void> */
     private array $hooks = [];
 
@@ -26,11 +29,13 @@ final class EnvironmentHooks
      */
     private \WeakMap $environments;
 
-    private bool $running = false;
+    /** @var FiberLocal<bool> */
+    private readonly FiberLocal $running;
 
     public function __construct()
     {
         $this->environments = new \WeakMap();
+        $this->running = new FiberLocal(false);
     }
 
     /**
@@ -53,24 +58,35 @@ final class EnvironmentHooks
     }
 
     /**
-     * Runs the hook on the known environments and keeps it for the later ones. A hook that throws is not kept;
-     * what it changed in the environments it ran on before stays changed.
+     * Runs the hook once on each environment known before it returns, those it creates itself included, and keeps
+     * it for the later ones. A hook that throws is not kept, but what it changed in other environments stays.
      *
      * @param \Closure(Environment): void $hook
-     * @throws \LogicException When called from a running hook or configurator.
+     * @throws \LogicException When called from a running hook or configurator, or when the hook keeps creating
+     *         environments of new view contexts.
      */
     public function add(\Closure $hook): void
     {
         // A hook added from a hook would run in a different order on existing and new environments, and one that
         // adds a hook on every call would multiply.
-        $this->running and throw new \LogicException(
+        $this->running->get() and throw new \LogicException(
             'TwigEngine::configure() cannot be called from a running Twig hook or configurator.',
         );
 
+        // The hook is not in the list yet, so an environment it creates while running gets it only on a later pass.
         $this->run(function () use ($hook): void {
-            foreach ($this->environments as $environments) {
-                foreach ($environments as $environment) {
-                    $hook($environment);
+            /** @var \WeakMap<Environment, true> $done */
+            $done = new \WeakMap();
+            for ($pass = 1; ($pending = $this->pending($done)) !== []; ++$pass) {
+                $pass > self::MAX_PASSES and throw new \LogicException(\sprintf(
+                    'A Twig hook created environments on %d passes in a row; a hook must not create an environment of a new view context on every run.',
+                    self::MAX_PASSES,
+                ));
+
+                foreach ($pending as [$engine, $environment]) {
+                    $done[$environment] = true;
+                    // An engine dropped by an earlier run of this pass takes its environments out of use.
+                    $engine->get() === null or $hook($environment);
                 }
             }
         });
@@ -79,22 +95,33 @@ final class EnvironmentHooks
     }
 
     /**
-     * Runs the configurators, then the hooks, on a new environment of the engine. The environment is known to later
-     * hooks only if none of them threw.
-     *
-     * @param list<\Closure(Environment): void> $configurators
+     * Makes an environment set up by {@see setUp()} known to later hooks.
      */
-    public function attach(TwigEngine $engine, Environment $environment, array $configurators): void
+    public function remember(TwigEngine $engine, Environment $environment): Environment
     {
-        $this->run(function () use ($environment, $configurators): void {
-            foreach ([...$configurators, ...$this->hooks] as $configurator) {
-                $configurator($environment);
-            }
-        });
-
         $environments = $this->environments[$engine] ?? [];
         $environments[] = $environment;
         $this->environments[$engine] = $environments;
+
+        return $environment;
+    }
+
+    /**
+     * Runs the configurators, then the hooks, on a new environment. Hooks added meanwhile from another fiber run too.
+     *
+     * @param list<\Closure(Environment): void> $configurators
+     */
+    public function setUp(Environment $environment, array $configurators): void
+    {
+        $this->run(function () use ($environment, $configurators): void {
+            foreach ($configurators as $configurator) {
+                $configurator($environment);
+            }
+
+            for ($i = 0; $i < \count($this->hooks); ++$i) {
+                ($this->hooks[$i])($environment);
+            }
+        });
     }
 
     private static function allows(?\ReflectionType $type): bool
@@ -122,16 +149,32 @@ final class EnvironmentHooks
     }
 
     /**
+     * @param \WeakMap<Environment, true> $done
+     * @return list<array{\WeakReference<TwigEngine>, Environment}>
+     */
+    private function pending(\WeakMap $done): array
+    {
+        $pending = [];
+        foreach ($this->environments as $engine => $environments) {
+            foreach ($environments as $environment) {
+                isset($done[$environment]) or $pending[] = [\WeakReference::create($engine), $environment];
+            }
+        }
+
+        return $pending;
+    }
+
+    /**
      * @param \Closure(): void $callback
      */
     private function run(\Closure $callback): void
     {
-        $running = $this->running;
-        $this->running = true;
+        $running = $this->running->get();
+        $this->running->set(true);
         try {
             $callback();
         } finally {
-            $this->running = $running;
+            $this->running->set($running);
         }
     }
 }

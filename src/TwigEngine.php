@@ -10,7 +10,6 @@ use Spiral\Views\EngineInterface;
 use Spiral\Views\Exception\EngineException;
 use Spiral\Views\LoaderInterface;
 use Spiral\Views\ProcessorInterface;
-use Spiral\Views\ViewInterface;
 use Twig\Cache\CacheInterface as TwigCacheInterface;
 use Twig\Environment;
 use Twig\Error\SyntaxError;
@@ -19,36 +18,34 @@ use Twig\TemplateWrapper;
 
 final class TwigEngine implements EngineInterface
 {
-    protected const EXTENSION = 'twig';
+    private const EXTENSION = 'twig';
 
     private ?LoaderInterface $loader = null;
+    private ?TwigLoader $twigLoader = null;
     private ?Environment $environment = null;
 
     /**
-     * @param TwigCacheInterface|bool|null $cache A Twig cache takes precedence over the `cache` option; `null` or a
-     *        bool leaves that option in effect.
-     * @param ExtensionInterface[] $extensions
-     * @param ProcessorInterface[] $processors
+     * @param TwigCacheInterface|null $cache Takes precedence over the `cache` option; `null` leaves that option in effect.
+     * @param array $options Twig environment options.
+     * @param array<ExtensionInterface> $extensions
+     * @param array<ProcessorInterface> $processors
      */
     public function __construct(
-        private readonly TwigCacheInterface|bool|null $cache = null,
+        private readonly ?TwigCacheInterface $cache = null,
         private readonly array $options = [],
         private readonly array $extensions = [],
         private readonly array $processors = [],
     ) {}
 
     #[\Override]
-    public function withLoader(LoaderInterface $loader): EngineInterface
+    public function withLoader(LoaderInterface $loader): self
     {
         $engine = clone $this;
         $engine->loader = $loader->withExtension(self::EXTENSION);
+        $engine->twigLoader = new TwigLoader($engine->loader, $this->processors);
+        $engine->environment = new Environment($engine->twigLoader, $this->options);
 
-        $engine->environment = new Environment(
-            new TwigLoader($engine->loader, $this->processors),
-            $this->options,
-        );
-
-        if ($this->cache instanceof TwigCacheInterface) {
+        if ($this->cache !== null) {
             $engine->environment->setCache($this->cache);
         }
 
@@ -74,11 +71,11 @@ final class TwigEngine implements EngineInterface
      */
     public function getEnvironment(ContextInterface $context): Environment
     {
-        if ($this->environment === null) {
+        if ($this->environment === null || $this->twigLoader === null) {
             throw new EngineException('No associated environment found.');
         }
 
-        $this->environment->getLoader()->setContext($context);
+        $this->twigLoader->setContext($context);
 
         return $this->environment;
     }
@@ -100,17 +97,20 @@ final class TwigEngine implements EngineInterface
         $path = $this->normalize($path);
 
         if ($this->cache instanceof TwigCache) {
+            // Not `Environment::removeCache()`: it keeps Twig from writing the template to the cache again in this
+            // process, and `ViewManager::compile()` warms the cache up by a reset followed by a compile.
+            /** @psalm-suppress InternalMethod */
             $this->cache->delete($path, $this->getEnvironment($context)->getTemplateClass($path));
         }
     }
 
     #[\Override]
-    public function get(string $path, ContextInterface $context): ViewInterface
+    public function get(string $path, ContextInterface $context): TwigView
     {
         return new TwigView($this->compile($path, $context));
     }
 
-    protected function normalize(string $path): string
+    private function normalize(string $path): string
     {
         $path = $this->getLoader()->load($path);
 

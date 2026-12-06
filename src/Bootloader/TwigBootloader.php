@@ -13,6 +13,7 @@ use Spiral\Core\FactoryInterface;
 use Spiral\Translator\TranslatorInterface;
 use Spiral\Translator\Views\LocaleProcessor;
 use Spiral\Twig\Config\TwigConfig;
+use Spiral\Twig\Exception\ConfigException;
 use Spiral\Twig\Extension\ContainerExtension;
 use Spiral\Twig\Extension\TranslatorExtension;
 use Spiral\Twig\TwigCache;
@@ -20,6 +21,8 @@ use Spiral\Twig\TwigEngine;
 use Spiral\Views\Bootloader\ViewsBootloader;
 use Spiral\Views\Config\ViewsConfig;
 use Spiral\Views\Processor\ContextProcessor;
+use Spiral\Views\ProcessorInterface;
+use Twig\Extension\ExtensionInterface;
 
 final class TwigBootloader extends Bootloader
 {
@@ -70,10 +73,7 @@ final class TwigBootloader extends Bootloader
         $extensions = [];
         $hasTranslator = false;
         foreach ($config->getExtensions() as $extension) {
-            if ($extension instanceof Autowire) {
-                $extension = $extension->resolve($factory);
-            }
-
+            $extension = $this->resolve($extension, ExtensionInterface::class, $factory);
             $hasTranslator = $hasTranslator || $extension instanceof TranslatorExtension;
             $extensions[] = $extension;
         }
@@ -87,11 +87,7 @@ final class TwigBootloader extends Bootloader
 
         $processors = [];
         foreach ($config->getProcessors() as $processor) {
-            if ($processor instanceof Autowire) {
-                $processor = $processor->resolve($factory);
-            }
-
-            $processors[] = $processor;
+            $processors[] = $this->resolve($processor, ProcessorInterface::class, $factory);
         }
 
         $cache = null;
@@ -100,5 +96,24 @@ final class TwigBootloader extends Bootloader
         }
 
         return new TwigEngine($cache, $config->getOptions(), $extensions, $processors);
+    }
+
+    /**
+     * @template T of object
+     * @param class-string<T> $type
+     * @return T
+     * @throws ConfigException
+     */
+    private function resolve(object $item, string $type, FactoryInterface $factory): object
+    {
+        if ($item instanceof Autowire) {
+            $item = $item->resolve($factory);
+        }
+
+        if (!$item instanceof $type) {
+            throw new ConfigException(\sprintf('Expected an instance of %s, got %s.', $type, \get_debug_type($item)));
+        }
+
+        return $item;
     }
 }

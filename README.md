@@ -217,3 +217,30 @@ translation renders the source string with placeholders filled in.
 > - `i18n:index` scans PHP code only, so `trans` strings from templates reach the catalogue only
 >   through `autoRegister` when the page renders.
 > - If your own extension defines `trans` or `locale`, it takes precedence over the bundled one.
+
+## Agent skills
+
+The bridge comes with the `spiral-twig-bridge` [Agent Skill](https://agentskills.io) for coding agents such as Claude
+Code and Codex, so an agent can wire the bootloaders, add Twig functions and runtime settings in the right place,
+render per locale, handle render errors and upgrade an app from 2.x.
+
+Install the [llm/skills](https://github.com/roxblnfk/skills) Composer plugin:
+
+```bash
+composer require --dev llm/skills
+```
+
+On every `composer install` and `update` the plugin copies the skills of the project's packages into `.agents/skills/`,
+so they match the installed version of the bridge. The first time, it offers to link them into the agent directories
+the project has, such as `.claude/skills/` for Claude Code.
+
+### Set up by hand
+
+If you skipped the first-run offer or installed with `--no-interaction`, create `skills.json` next to `composer.json`
+and run `composer skills:update`. A `.claude/skills/` that already holds files has to be moved out of the way first.
+
+```json
+{"aliases": [".claude/skills"]}
+```
+
+`composer skills:show` lists the skills found and where they come from.

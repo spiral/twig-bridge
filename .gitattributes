@@ -19,3 +19,7 @@
 # Autoloaded source code.
 /src             -export-ignore
 /src/**          -export-ignore
+
+# Agent skills shipped to users through llm/skills (`extra.skills.source`).
+/skills          -export-ignore
+/skills/**       -export-ignore

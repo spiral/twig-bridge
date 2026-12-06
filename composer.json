@@ -69,6 +69,9 @@
             "bin-links": true,
             "forward-command": false,
             "target-directory": "vendor-bin"
+        },
+        "skills": {
+            "source": "skills"
         }
     },
     "config": {

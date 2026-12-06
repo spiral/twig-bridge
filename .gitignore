@@ -6,3 +6,4 @@
 *.log
 /composer.lock
 /tests/runtime/
+/skills.local.json

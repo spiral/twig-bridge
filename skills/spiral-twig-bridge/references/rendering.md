@@ -37,7 +37,10 @@ long-running worker's memory for the lifetime of the engine.
 
 - The Spiral view cache is on when `VIEW_CACHE` is true, and by default whenever `DEBUG` is off — so in production.
   Compiled templates go to the view cache directory and the Twig `cache` option is ignored. Edited templates stay stale
-  until the cache is reset: run `php app.php views:reset` (or `views:compile` to warm it up) on every deploy.
+  until the cache is reset: run `php app.php views:reset` (or `views:compile` to warm it up) on every deploy. These
+  commands ship with `spiral/framework`; an app on the components alone empties the view cache directory
+  (`ViewsConfig::getCacheDirectory()`) on deploy, as `views:reset` does — `ViewsInterface::reset($path)` and
+  `compile($path)` handle one template each.
 - With the view cache off, a Twig `cache` option applies; without it templates compile in memory per process. With a
   `cache` directory set, also set `auto_reload` (or `debug`): Twig's default is off, and edited templates stay stale.
   `views:reset` leaves a Twig-managed cache alone.

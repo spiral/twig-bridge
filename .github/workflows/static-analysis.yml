@@ -23,3 +23,51 @@ jobs:
         ['8.2']
       bin-tool: psalm
       command: composer psalm:ci
+
+  # The tests need spiral/framework, which replaces every component and so would hide a component missing from
+  # `require`: here the dependency analyser, Psalm and a smoke render run on the components alone.
+  components:
+    name: components only (PHP ${{ matrix.php }}, ${{ matrix.dependencies }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.2'
+            dependencies: lowest
+          - php: '8.5'
+            dependencies: highest
+    steps:
+      - name: 📦 Check out the codebase
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 🛠️ Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      - name: 📥 Install the components without spiral/framework
+        run: |
+          composer remove --dev spiral/framework --no-update --no-interaction
+          composer require --dev "spiral/translator:^3.16" --no-update --no-interaction
+          composer update --prefer-dist --no-interaction --no-progress ${{ matrix.dependencies == 'lowest' && '--prefer-lowest' || '' }}
+          composer bin psalm install --prefer-dist --no-interaction --no-progress
+          composer bin dependency-analyser install --prefer-dist --no-interaction --no-progress
+
+      - name: 🧩 Check that src/ uses only packages listed in require
+        run: composer deps:check
+
+      - name: 🔍 Run Psalm
+        run: composer psalm -- --output-format=github --show-info=false
+
+      - name: 🧪 Render a view without spiral/framework
+        run: php tests/Smoke/render-without-framework.php with-translator
+
+      - name: 🧪 Render a view without spiral/translator
+        run: |
+          composer remove --dev spiral/translator --no-interaction --no-progress
+          php tests/Smoke/render-without-framework.php without-translator

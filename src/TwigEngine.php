@@ -6,6 +6,7 @@ namespace Spiral\Twig;
 
 use Spiral\Twig\Exception\SyntaxException;
 use Spiral\Twig\Internal\EnvironmentHooks;
+use Spiral\Twig\Internal\FiberLocal;
 use Spiral\Views\Context\ValueDependency;
 use Spiral\Views\ContextInterface;
 use Spiral\Views\EngineInterface;
@@ -27,6 +28,9 @@ final class TwigEngine implements EngineInterface
 
     /** @var array<string, Environment> Keyed by the context ID. */
     private array $environments = [];
+
+    /** @var FiberLocal<array<string, true>> IDs of the contexts whose environments are being created. */
+    private FiberLocal $creating;
 
     /** @var list<\Closure(Environment): void> */
     private readonly array $configurators;
@@ -56,6 +60,7 @@ final class TwigEngine implements EngineInterface
         }
         $this->configurators = $list;
         $this->hooks = new EnvironmentHooks();
+        $this->creating = new FiberLocal([]);
     }
 
     #[\Override]
@@ -64,6 +69,7 @@ final class TwigEngine implements EngineInterface
         $engine = clone $this;
         $engine->loader = $loader->withExtension(self::EXTENSION);
         $engine->environments = [];
+        $engine->creating = new FiberLocal([]);
 
         return $engine;
     }
@@ -90,9 +96,16 @@ final class TwigEngine implements EngineInterface
      * Twig throws a `LogicException` on a new extension, function, filter, test or global there; add those with a
      * configurator. A hook that throws is not kept, but what it changed in other environments before stays.
      *
+     * A hook that creates environments runs on them too. Creating an environment of a new context on every run
+     * never ends: through an engine of this family, after a hundred passes `configure()` throws a `LogicException`;
+     * through a fresh `withLoader()` clone on every run, each new environment's setup recurses until the stack runs out.
+     * Running hooks are tracked per fiber: from a fiber started inside a hook or configurator, neither a nested
+     * `configure()` nor a request for the environment being set up is caught.
+     *
      * @param EnvironmentConfiguratorInterface|\Closure(Environment): void $hook
      * @throws \InvalidArgumentException When the closure cannot take an environment, by value, as its only argument.
-     * @throws \LogicException When called from a running hook or configurator.
+     * @throws \LogicException When called from a running hook or configurator, or when the hook keeps creating
+     *         environments of new view contexts.
      */
     public function configure(EnvironmentConfiguratorInterface|\Closure $hook): void
     {
@@ -109,6 +122,10 @@ final class TwigEngine implements EngineInterface
      * The context is reduced to its dependencies: the `getID()` and `resolveValue()` of a custom
      * `ContextInterface` are not consulted. Each distinct set of dependency values gets an environment of its
      * own, about 100 KB, kept for the engine's lifetime, so dependency values must come from a small fixed set.
+     *
+     * @throws \LogicException When a configurator or hook setting up this engine's environment of the same context
+     *         asks for it, directly or through a compile or render, in the same fiber. An engine cloned through
+     *         `withLoader()` has environments of its own and is not tracked.
      */
     public function getEnvironment(ContextInterface $context): Environment
     {
@@ -117,8 +134,25 @@ final class TwigEngine implements EngineInterface
         }
 
         $context = self::freeze($context);
+        $id = $context->getID();
+        if (isset($this->environments[$id])) {
+            return $this->environments[$id];
+        }
 
-        return $this->environments[$context->getID()] ??= $this->createEnvironment($this->loader, $context);
+        $creating = $this->creating->get();
+        isset($creating[$id]) and throw new \LogicException(
+            'A Twig configurator or hook cannot use the environment of the view context it is setting up.',
+        );
+
+        $this->creating->set($creating + [$id => true]);
+        try {
+            $environment = $this->createEnvironment($this->loader, $context);
+        } finally {
+            $this->creating->set($creating);
+        }
+
+        // Another fiber may have set up an environment of this context meanwhile: the first one finished is kept.
+        return $this->environments[$id] ??= $this->hooks->remember($this, $environment);
     }
 
     #[\Override]
@@ -203,7 +237,7 @@ final class TwigEngine implements EngineInterface
             $environment->addExtension($extension);
         }
 
-        $this->hooks->attach($this, $environment, $this->configurators);
+        $this->hooks->setUp($environment, $this->configurators);
 
         return $environment;
     }

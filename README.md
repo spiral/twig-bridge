@@ -87,7 +87,9 @@ Twig accepts new extensions, functions, filters, tests and globals only until th
 extensions, which happens on its first compile or render, and throws a `LogicException` after that. Add those with a
 **configurator**, which runs on every new environment before that point. Register configurators in a bootloader's
 `init()`: once anything has created the engine, its config is frozen and `addConfigurator()` throws a
-`ConfigDeliveredException`.
+`ConfigDeliveredException`. A configurator only adds to the environment: reading from it through `getFunction()`,
+`getFilters()`, `getTests()`, `getTokenParsers()` and the like initializes the extensions too, so the configurators
+and hooks that run after it fail on their structural changes.
 
 ```php
 use Spiral\Boot\Bootloader\Bootloader;
@@ -142,7 +144,8 @@ class TwigTimezoneBootloader extends Bootloader
 Call `configure()` once, while the application boots, not per request: hooks are kept for the lifetime of the engine,
 and the environments are shared by all requests, so in a long-running worker a per-request hook leaks into concurrent
 requests and piles up. Pass per-request data in the render data or through `Spiral\Views\GlobalVariablesInterface`. A
-hook or configurator cannot call `configure()` itself: that throws a `LogicException`.
+hook or configurator cannot call `configure()` itself: that throws a `LogicException`. This is tracked per fiber, so
+a fiber started inside a hook or configurator is not covered.
 
 The hook also reaches the engine that `ViewsInterface` renders through: `ViewManager` keeps a copy of the engine made by
 `withLoader()`, and the copies share their hooks. A hook that throws, e.g. on a new function once an environment is

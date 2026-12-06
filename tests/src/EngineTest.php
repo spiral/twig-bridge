@@ -108,12 +108,15 @@ final class EngineTest extends BaseTest
     public function testSyntaxException(): void
     {
         $twig = $this->getTwig();
+        $e = null;
         try {
             $twig->compile('other:error', new ViewContext());
         } catch (SyntaxException $e) {
-            Assert::string($e->getMessage())->contains('end of template');
-            Assert::string($e->getFile())->contains('error.twig');
-            Assert::same($e->getLine(), 2);
         }
+
+        Assert::instanceOf($e, SyntaxException::class);
+        Assert::string($e->getMessage())->contains('end of template');
+        Assert::string($e->getFile())->contains('error.twig');
+        Assert::same($e->getLine(), 2);
     }
 }

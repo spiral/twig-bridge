@@ -148,17 +148,17 @@ final class ConfigTest extends BaseTest
     {
         $this->getContainer()->get(TwigBootloader::class)->addProcessor(new CoreExtension());
 
+        $e = null;
         try {
             $this->getContainer()->get(TwigEngine::class);
-            Assert::fail('The engine was built with an extension in place of a processor.');
         } catch (\Throwable $e) {
-            // The container wraps errors raised by a factory into its own exceptions.
-            while (!$e instanceof ConfigException && $e->getPrevious() !== null) {
-                $e = $e->getPrevious();
-            }
-
-            Assert::instanceOf($e, ConfigException::class);
         }
+
+        // The container wraps errors raised by a factory into its own exceptions.
+        while ($e !== null && !$e instanceof ConfigException) {
+            $e = $e->getPrevious();
+        }
+        Assert::instanceOf($e, ConfigException::class);
     }
 
     public function testConfiguratorOfWrongShapeThrowsConfigException(): void

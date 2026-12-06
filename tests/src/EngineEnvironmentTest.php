@@ -14,6 +14,8 @@ use Spiral\Views\ViewContext;
 use Spiral\Views\ViewLoader;
 use Testo\Assert;
 use Testo\Expect;
+use Testo\Fiber\Coroutine;
+use Testo\Fiber\RunInFiber;
 use Testo\Test;
 use Twig\Cache\FilesystemCache;
 use Twig\Environment;
@@ -104,12 +106,15 @@ final class EngineEnvironmentTest
         $engine = (new TwigEngine())->withLoader($this->loader());
         $engine->compile('test', self::themes('light')[0]);
 
-        try {
-            $engine->configure(static fn(Environment $twig) => $twig->addFunction(new TwigFunction('brand', static fn(): string => 'Spiral')));
-            Assert::fail('Twig accepted a new function after loading a template.');
-        } catch (\LogicException) {
-        }
+        $thrown = self::throws(
+            static fn() => $engine->configure(
+                static fn(Environment $twig) => $twig->addFunction(new TwigFunction('brand', static fn(): string => 'Spiral')),
+            ),
+            \LogicException::class,
+            'Unable to add function "brand"',
+        );
 
+        Assert::true($thrown);
         Assert::null($engine->getEnvironment(self::themes('dark')[0])->getFunction('brand'));
     }
 
@@ -139,6 +144,313 @@ final class EngineEnvironmentTest
         $engine->getEnvironment(new ViewContext());
     }
 
+    public function configureWorksAfterAHookThrows(): void
+    {
+        $engine = (new TwigEngine())->withLoader($this->loader());
+        $engine->getEnvironment(new ViewContext());
+        $thrown = self::throws(
+            static fn() => $engine->configure(static fn() => throw new \RuntimeException('The hook fails.')),
+            \RuntimeException::class,
+            'The hook fails.',
+        );
+
+        Assert::true($thrown);
+        Assert::same(self::countHookRuns($engine), 1);
+    }
+
+    public function configureWorksAfterANestedConfigureIsRejected(): void
+    {
+        $engine = (new TwigEngine())->withLoader($this->loader());
+        $engine->getEnvironment(new ViewContext());
+        $thrown = self::throws(
+            static fn() => $engine->configure(static function () use ($engine): void {
+                $engine->configure(static function (): void {});
+            }),
+            \LogicException::class,
+            'cannot be called from a running Twig hook',
+        );
+
+        Assert::true($thrown);
+        Assert::same(self::countHookRuns($engine), 1);
+    }
+
+    public function hookRunsOnceOnEnvironmentsCreatedWhileItRuns(): void
+    {
+        $engine = (new TwigEngine())->withLoader($this->loader());
+        [$light, $dark, $blue] = self::themes('light', 'dark', 'blue');
+        $engine->getEnvironment($light);
+        $next = [$dark, $blue];
+        $runs = [];
+
+        $engine->configure(static function (Environment $twig) use ($engine, &$next, &$runs): void {
+            $runs[\spl_object_id($twig)] = ($runs[\spl_object_id($twig)] ?? 0) + 1;
+            $context = \array_shift($next);
+            $context === null or $engine->getEnvironment($context);
+        });
+
+        Assert::same(\array_values($runs), [1, 1, 1]);
+        Assert::same(\array_keys($runs), \array_map(
+            static fn(ContextInterface $context): int => \spl_object_id($engine->getEnvironment($context)),
+            [$light, $dark, $blue],
+        ));
+    }
+
+    public function configuratorAskingForItsOwnEnvironmentIsRejected(): never
+    {
+        $engine = null;
+        $engine = (new TwigEngine(configurators: [
+            static function () use (&$engine): void {
+                $engine?->getEnvironment(self::themes('dark')[0]);
+            },
+        ]))->withLoader($this->loader());
+
+        Expect::exception(\LogicException::class)->withMessageContaining('view context it is setting up');
+
+        $engine->getEnvironment(self::themes('dark')[0]);
+    }
+
+    public function hookCompilingInItsOwnContextIsRejected(): never
+    {
+        $engine = (new TwigEngine())->withLoader($this->loader());
+        $engine->configure(static function () use ($engine): void {
+            $engine->compile('test', new ViewContext());
+        });
+
+        Expect::exception(\LogicException::class)->withMessageContaining('view context it is setting up');
+
+        $engine->getEnvironment(new ViewContext());
+    }
+
+    public function environmentCanBeCreatedAfterItsConfiguratorAskedForIt(): void
+    {
+        $calls = 0;
+        $engine = null;
+        $engine = (new TwigEngine(configurators: [
+            static function () use (&$engine, &$calls): void {
+                ++$calls === 1 and $engine?->getEnvironment(new ViewContext());
+            },
+        ]))->withLoader($this->loader());
+        $thrown = self::throws(
+            static fn() => $engine->getEnvironment(new ViewContext()),
+            \LogicException::class,
+            'view context it is setting up',
+        );
+
+        $environment = $engine->getEnvironment(new ViewContext());
+
+        Assert::true($thrown);
+        Assert::same($engine->getEnvironment(new ViewContext()), $environment);
+        Assert::same(self::countHookRuns($engine), 1);
+    }
+
+    public function hookCreatingNewContextsOnEveryRunIsStoppedAndNotKept(): void
+    {
+        $engine = (new TwigEngine())->withLoader($this->loader());
+        $engine->getEnvironment(new ViewContext());
+        $count = 0;
+        $hook = static function (Environment $twig) use ($engine, &$count): void {
+            $twig->addGlobal('mark', true);
+            $engine->getEnvironment(self::themes('theme-' . ++$count)[0]);
+        };
+
+        $thrown = self::throws(
+            static fn() => $engine->configure($hook),
+            \LogicException::class,
+            'must not create an environment of a new view context on every run',
+        );
+
+        Assert::true($thrown);
+        Assert::same($count, 100);
+        Assert::false(\array_key_exists('mark', $engine->getEnvironment(self::themes('fresh')[0])->getGlobals()));
+    }
+
+    public function hookThrowingOnAnEnvironmentItCreatedIsNotKept(): void
+    {
+        $engine = (new TwigEngine())->withLoader($this->loader());
+        [$light, $dark, $blue] = self::themes('light', 'dark', 'blue');
+        $existing = $engine->getEnvironment($light);
+
+        $thrown = self::throws(
+            static fn() => $engine->configure(static function (Environment $twig) use ($engine, $existing, $dark): void {
+                $twig !== $existing and throw new \RuntimeException('A created environment fails.');
+                $twig->addGlobal('mark', true);
+                $engine->getEnvironment($dark);
+            }),
+            \RuntimeException::class,
+            'A created environment fails.',
+        );
+
+        Assert::true($thrown);
+        Assert::false(\array_key_exists('mark', $engine->getEnvironment($blue)->getGlobals()));
+    }
+
+    public function hookRunsOnEnvironmentItCreatesInAnotherClone(): void
+    {
+        $engine = new TwigEngine();
+        $first = $engine->withLoader($this->loader());
+        $second = $engine->withLoader($this->loader());
+        $existing = $first->getEnvironment(new ViewContext());
+        $runs = [];
+
+        $engine->configure(static function (Environment $twig) use ($second, &$runs): void {
+            $runs[\spl_object_id($twig)] = ($runs[\spl_object_id($twig)] ?? 0) + 1;
+            $second->getEnvironment(new ViewContext());
+        });
+
+        Assert::same($runs, [
+            \spl_object_id($existing) => 1,
+            \spl_object_id($second->getEnvironment(new ViewContext())) => 1,
+        ]);
+    }
+
+    public function hookSkipsEnvironmentOfAnEngineDroppedInTheSamePass(): void
+    {
+        $engine = new TwigEngine();
+        $first = $engine->withLoader($this->loader());
+        $first->getEnvironment(new ViewContext());
+        $second = $engine->withLoader($this->loader());
+        $second->getEnvironment(new ViewContext());
+        $runs = 0;
+
+        $engine->configure(static function () use (&$second, &$runs): void {
+            ++$runs;
+            $second = null;
+        });
+
+        Assert::same($runs, 1);
+    }
+
+    #[RunInFiber]
+    public function fibersSettingUpTheSameContextShareOneEnvironment(): void
+    {
+        $calls = 0;
+        $engine = (new TwigEngine(configurators: [
+            static function () use (&$calls): void {
+                ++$calls === 1 and \Fiber::suspend();
+            },
+        ]))->withLoader($this->loader());
+        $dark = self::themes('dark')[0];
+
+        $environments = Coroutine::concurrently(
+            first: static fn(): Environment => $engine->getEnvironment($dark),
+            second: static fn(): Environment => $engine->getEnvironment($dark),
+        );
+
+        Assert::same($calls, 2);
+        Assert::same($environments['first'], $environments['second']);
+        Assert::same($engine->getEnvironment($dark), $environments['first']);
+        Assert::same(self::countHookRuns($engine), 1);
+    }
+
+    #[RunInFiber]
+    public function configureWorksAfterFibersFinishSettingUpInTheOrderTheyStarted(): void
+    {
+        $engine = (new TwigEngine(configurators: [
+            static fn() => \Fiber::suspend(),
+        ]))->withLoader($this->loader());
+        [$light, $dark] = self::themes('light', 'dark');
+
+        Coroutine::concurrently(
+            static fn(): Environment => $engine->getEnvironment($light),
+            static fn(): Environment => $engine->getEnvironment($dark),
+        );
+
+        Assert::same(self::countHookRuns($engine), 2);
+    }
+
+    #[RunInFiber]
+    public function hookAddedFromAnotherFiberReachesEnvironmentBeingSetUp(): void
+    {
+        $engine = (new TwigEngine(configurators: [
+            static fn() => \Fiber::suspend(),
+        ]))->withLoader($this->loader());
+
+        $environment = Coroutine::concurrently(
+            static fn(): Environment => $engine->getEnvironment(new ViewContext()),
+            static fn() => $engine->configure(static fn(Environment $twig) => $twig->addGlobal('mark', true)),
+        )[0];
+
+        Assert::true($environment->getGlobals()['mark']);
+        Assert::same(self::countHookRuns($engine), 1);
+    }
+
+    #[RunInFiber]
+    public function hookAddedFromAnotherFiberReachesEnvironmentWhoseHooksAreRunning(): void
+    {
+        $engine = (new TwigEngine())->withLoader($this->loader());
+        $suspended = false;
+        $engine->configure(static function () use (&$suspended): void {
+            if (!$suspended) {
+                $suspended = true;
+                \Fiber::suspend();
+            }
+        });
+
+        $environment = Coroutine::concurrently(
+            static fn(): Environment => $engine->getEnvironment(new ViewContext()),
+            static fn() => $engine->configure(static fn(Environment $twig) => $twig->addGlobal('mark', true)),
+        )[0];
+
+        Assert::true($suspended);
+        Assert::true($environment->getGlobals()['mark']);
+    }
+
+    #[RunInFiber]
+    public function nestedConfigureIsRejectedInAFiber(): void
+    {
+        $engine = (new TwigEngine())->withLoader($this->loader());
+        $engine->getEnvironment(new ViewContext());
+
+        $thrown = self::throws(
+            static fn() => $engine->configure(static function () use ($engine): void {
+                $engine->configure(static function (): void {});
+            }),
+            \LogicException::class,
+            'cannot be called from a running Twig hook',
+        );
+
+        Assert::true($thrown);
+        Assert::same(self::countHookRuns($engine), 1);
+    }
+
+    #[RunInFiber]
+    public function configuratorAskingForItsOwnEnvironmentIsRejectedInAFiber(): void
+    {
+        $calls = 0;
+        $engine = null;
+        $engine = (new TwigEngine(configurators: [
+            static function () use (&$engine, &$calls): void {
+                ++$calls === 1 and $engine?->getEnvironment(new ViewContext());
+            },
+        ]))->withLoader($this->loader());
+
+        $thrown = self::throws(
+            static fn() => $engine->getEnvironment(new ViewContext()),
+            \LogicException::class,
+            'view context it is setting up',
+        );
+
+        Assert::true($thrown);
+    }
+
+    public function configuratorMayAskAnotherCloneForTheSameContext(): void
+    {
+        $calls = 0;
+        $other = null;
+        $engine = new TwigEngine(configurators: [
+            static function () use (&$other, &$calls): void {
+                ++$calls === 1 and $other?->getEnvironment(new ViewContext());
+            },
+        ]);
+        $first = $engine->withLoader($this->loader());
+        $other = $engine->withLoader($this->loader());
+
+        $environment = $first->getEnvironment(new ViewContext());
+
+        Assert::same($calls, 2);
+        Assert::notSame($other->getEnvironment(new ViewContext()), $environment);
+    }
+
     public function hookSkipsEnvironmentsOfADroppedEngine(): void
     {
         $engine = new TwigEngine();
@@ -160,14 +472,15 @@ final class EngineEnvironmentTest
                 ++$calls === 1 and throw new \RuntimeException('First call fails.');
             },
         ]))->withLoader($this->loader());
-        try {
-            $engine->getEnvironment(new ViewContext());
-            Assert::fail('The configurator did not throw.');
-        } catch (\RuntimeException) {
-        }
+        $thrown = self::throws(
+            static fn() => $engine->getEnvironment(new ViewContext()),
+            \RuntimeException::class,
+            'First call fails.',
+        );
 
         $environment = $engine->getEnvironment(new ViewContext());
 
+        Assert::true($thrown);
         Assert::same($calls, 2);
         Assert::same($engine->getEnvironment(new ViewContext()), $environment);
         Assert::same(self::countHookRuns($engine), 1);
@@ -180,14 +493,15 @@ final class EngineEnvironmentTest
         $engine->configure(static function () use (&$calls): void {
             ++$calls === 1 and throw new \RuntimeException('First call fails.');
         });
-        try {
-            $engine->getEnvironment(new ViewContext());
-            Assert::fail('The hook did not throw.');
-        } catch (\RuntimeException) {
-        }
+        $thrown = self::throws(
+            static fn() => $engine->getEnvironment(new ViewContext()),
+            \RuntimeException::class,
+            'First call fails.',
+        );
 
         $environment = $engine->getEnvironment(new ViewContext());
 
+        Assert::true($thrown);
         Assert::same($calls, 2);
         Assert::same($engine->getEnvironment(new ViewContext()), $environment);
         Assert::same(self::countHookRuns($engine), 1);
@@ -327,6 +641,22 @@ final class EngineEnvironmentTest
         });
 
         return $runs;
+    }
+
+    /**
+     * Whether the action throws an exception of the class with the message; any other exception propagates.
+     *
+     * @param class-string<\Throwable> $class
+     */
+    private static function throws(\Closure $action, string $class, string $message): bool
+    {
+        try {
+            $action();
+        } catch (\Throwable $e) {
+            return $e instanceof $class && \str_contains($e->getMessage(), $message) ? true : throw $e;
+        }
+
+        return false;
     }
 
     private static function timezone(Environment $twig): string

@@ -151,6 +151,55 @@ The hook also reaches the engine that `ViewsInterface` renders through: `ViewMan
 `withLoader()`, and the copies share their hooks. A hook that throws, e.g. on a new function once an environment is
 initialized, is not kept; what it changed in other environments before stays.
 
+### The Twig environment as a service
+
+The container resolves `Twig\Environment` to the environment `ViewManager` renders through in the view context active
+at that moment, e.g. the current locale. When `ViewsInterface` is the `ViewManager`, or a decorator over the
+`ViewManager` singleton, this is the same instance the views use, not a second Twig. A decorator over another
+`ViewManager` instance does not count: the environment comes from the `Spiral\Views\ViewManager` singleton, which is
+created then if nothing has created it yet. Take the environment for integrations that work with Twig directly:
+rendering a template from a string with `createTemplate()`, or a third-party library that expects a `Twig\Environment`.
+Render views through `ViewsInterface`: it compiles each view for its context, merges the global variables and uses the
+view cache.
+
+```php
+use Twig\Environment;
+
+// Spiral\Bootloader\Views\TranslatedCacheBootloader (spiral/framework) makes the locale part of the view context.
+$translator->setLocale('ru');
+$html = $container->get(Environment::class)
+    ->createTemplate('{% include "mail/footer" %}')
+    ->render(['user' => $user]);    // `mail/footer` resolves in the ru context
+```
+
+A template made by `createTemplate()` does not pass through the view processors, so `[[...]]` and `@{...}` in that
+string stay as they are; templates it includes or extends are processed in the environment's context.
+
+The binding is not a singleton: every resolve returns the environment of the context active at that moment. An
+`Environment` injected into a singleton's constructor stays the environment of the context the singleton was created in.
+To follow the current locale, inject `Psr\Container\ContainerInterface` and resolve `Twig\Environment` where it is used,
+or declare a binding of your own for a factory that does.
+
+Do not set up Twig through this environment: a function or global added to it reaches one view context only. Use a
+configurator or `TwigEngine::configure()`. A configurator or hook that resolves `Twig\Environment` while setting up the
+environment of the same context gets a `LogicException`, wrapped in a container exception.
+
+A Twig extension or a configurator class that takes `Twig\Environment` in its constructor cannot be built: creating the
+engine fails at once with a container error whose resolving trace runs `ViewsInterface` → `ViewManager` →
+`TwigEngine` → the class → `Twig\Environment`, and whose root cause reads ``Can't autowire `Spiral\Views\ViewsInterface` ``
+or ``Can't autowire `Twig\Loader\LoaderInterface` ``. Take the environment as an argument of the runtime method
+instead: `new TwigFunction('name', $callable, ['needs_environment' => true])`, the same for `TwigFilter`, or the
+configurator's `configure(Environment $environment)`.
+
+The binding reads `ViewsInterface` and `ViewManager` of the root container. A `ViewsInterface` rebound in a child scope,
+through `runScope(new Scope(...))` or `runScoped()`, is not consulted; the deprecated `runScope([...])` with an array
+replaces the binding in the root container itself for its duration, so it is. With several Twig engines, it is the
+environment of the first one, the engine `ViewManager` renders `.twig` views through.
+
+`$container->has(Twig\Environment::class)` is true even when the views have no Twig engine. Resolving it then throws
+`Spiral\Core\Exception\Container\NotFoundException` (a PSR `NotFoundExceptionInterface`) with a
+`Spiral\Views\Exception\EngineException` in `getPrevious()`.
+
 ### Escaping by file extension
 
 The engine sets the Twig `autoescape` option to `'name'`, so the escaping strategy follows the template extension. The

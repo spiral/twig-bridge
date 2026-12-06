@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Bootloader;
 
+use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 use Spiral\Boot\Bootloader\Bootloader;
 use Spiral\Config\ConfiguratorInterface;
@@ -21,8 +22,11 @@ use Spiral\Twig\TwigCache;
 use Spiral\Twig\TwigEngine;
 use Spiral\Views\Bootloader\ViewsBootloader;
 use Spiral\Views\Config\ViewsConfig;
+use Spiral\Views\Exception\EngineException;
 use Spiral\Views\Processor\ContextProcessor;
 use Spiral\Views\ProcessorInterface;
+use Spiral\Views\ViewManager;
+use Spiral\Views\ViewsInterface;
 use Twig\Environment;
 use Twig\Extension\ExtensionInterface;
 
@@ -30,6 +34,11 @@ final class TwigBootloader extends Bootloader
 {
     protected const SINGLETONS = [
         TwigEngine::class => [self::class, 'twigEngine'],
+    ];
+
+    /** Not a singleton: each request returns the environment of the view context active at that moment. */
+    protected const BINDINGS = [
+        Environment::class => [self::class, 'environment'],
     ];
 
     /**
@@ -89,6 +98,39 @@ final class TwigBootloader extends Bootloader
         $this->config->modify(TwigConfig::CONFIG, new Append('configurators', null, $configurator));
     }
 
+    /**
+     * @throws EngineException
+     */
+    private static function viewManager(ContainerInterface $container): ViewManager
+    {
+        try {
+            /** @var mixed $manager */
+            $manager = $container->get(ViewManager::class);
+        } catch (ContainerExceptionInterface $e) {
+            throw new EngineException(
+                \sprintf('%s is not available: %s %s', ViewManager::class, $e->getMessage(), self::hint()),
+                previous: $e,
+            );
+        }
+
+        return $manager instanceof ViewManager ? $manager : throw new EngineException(\sprintf(
+            '%s resolves to %s. %s',
+            ViewManager::class,
+            \get_debug_type($manager),
+            self::hint(),
+        ));
+    }
+
+    private static function hint(): string
+    {
+        return \sprintf(
+            'Bind %s yourself, or bind %s to a %s with the Twig engine.',
+            Environment::class,
+            ViewsInterface::class,
+            ViewManager::class,
+        );
+    }
+
     private function twigEngine(
         TwigConfig $config,
         ViewsConfig $viewConfig,
@@ -136,6 +178,26 @@ final class TwigBootloader extends Bootloader
         }
 
         return new TwigEngine($cache, $config->getOptions(), $extensions, $processors, $configurators);
+    }
+
+    /**
+     * The environment `ViewManager` renders through in its current context, not one of a separate engine.
+     *
+     * @throws EngineException When no `ViewManager` with a Twig engine is available.
+     */
+    private function environment(ViewsInterface $views, ContainerInterface $container): Environment
+    {
+        // A `ViewsInterface` decorator usually wraps the `ViewManager` singleton and renders through it.
+        $manager = $views instanceof ViewManager ? $views : self::viewManager($container);
+
+        // `ViewManager` renders a `.twig` view through the first engine that finds it, so the first Twig engine.
+        foreach ($manager->getEngines() as $engine) {
+            if ($engine instanceof TwigEngine) {
+                return $engine->getEnvironment($manager->getContext());
+            }
+        }
+
+        throw new EngineException(\sprintf('%s has no %s. %s', ViewManager::class, TwigEngine::class, self::hint()));
     }
 
     /**

@@ -33,6 +33,36 @@ long-running worker's memory for the lifetime of the engine.
 `Spiral\Views\GlobalVariablesInterface` values are merged into the data by `ViewsInterface::render()` only.
 `$views->get($name)->render($data)` renders with `$data` alone; pass what the template needs in `$data` there.
 
+## The Twig environment from the container
+
+`$container->get(Twig\Environment::class)` returns the environment the `ViewManager` singleton renders through in the
+view context active at that moment. When `ViewsInterface` is that `ViewManager` or a decorator over it, this is the
+views' own instance, not a second Twig; a decorator over another `ViewManager` instance still gets the singleton's
+environment, and the singleton is created then if needed. Use it for Twig-level work: `createTemplate()` from a string,
+a library that takes a `Twig\Environment`. Render views through `ViewsInterface`, which merges global variables and
+uses the view cache. The locale is part of the context only with `TranslatedCacheBootloader`.
+
+- The binding is not a singleton. An environment injected into a singleton's constructor keeps the context the
+  singleton was created in; to follow the locale, inject `Psr\Container\ContainerInterface` and resolve it where it is
+  used, or declare a binding of your own for a factory. The container does not inject a `\Closure` by itself.
+- Set up Twig through configurators and hooks ([setup.md](setup.md#where-each-kind-of-setup-goes)), not on this
+  environment: a change there reaches one context. Resolving `Twig\Environment` inside a configurator or hook for the
+  context it sets up throws a `LogicException` wrapped in a container exception.
+- A Twig extension or configurator class taking `Twig\Environment` in its constructor cannot be built: creating the
+  engine fails at once with a container error, trace `ViewsInterface` → `ViewManager` → `TwigEngine` → the class →
+  `Twig\Environment`, root cause ``Can't autowire `Spiral\Views\ViewsInterface` `` or
+  ``Can't autowire `Twig\Loader\LoaderInterface` ``. Take the environment in the runtime method instead:
+  `['needs_environment' => true]` on a `TwigFunction` / `TwigFilter`, or the configurator's `configure()` argument.
+- A template from `createTemplate()` skips the view processors, so `[[...]]` and `@{...}` in that string stay as
+  text; templates it includes or extends are processed in the environment's context.
+- The binding reads `ViewsInterface` and `ViewManager` of the root container: a `ViewsInterface` rebound in a child
+  scope (`runScope(new Scope(...))`, `runScoped()`) is not consulted; the deprecated array form `runScope([...])`
+  rebinds in the root container itself, so it is. With several Twig engines it is the first one's, the engine
+  `ViewManager` renders `.twig` views through.
+- `$container->has(Twig\Environment::class)` is true even without a Twig engine; `get()` then throws
+  `Spiral\Core\Exception\Container\NotFoundException` (PSR `NotFoundExceptionInterface`) with a
+  `Spiral\Views\Exception\EngineException` in `getPrevious()`.
+
 ## The cache
 
 - The Spiral view cache is on when `VIEW_CACHE` is true, and by default whenever `DEBUG` is off — so in production.

@@ -12,7 +12,11 @@ class SyntaxException extends CompileException
     public static function fromTwig(SyntaxError $error): self
     {
         $exception = new self($error);
-        $exception->file = $error->getSourceContext()->getPath();
+        // Without a source the file stays the one the parent constructor took from the Twig error.
+        $source = $error->getSourceContext();
+        if ($source !== null) {
+            $exception->file = $source->getPath();
+        }
         $exception->line = $error->getTemplateLine();
 
         return $exception;

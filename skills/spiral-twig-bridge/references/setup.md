@@ -47,11 +47,18 @@ file, so add through them and keep the file for replacing a list on purpose.
 | Per-request data | the render data, or `Spiral\Views\GlobalVariablesInterface` ([rendering.md](rendering.md#global-variables)) |
 
 A configurator class that needs services takes them through its constructor: register it as a class name or an
-`Autowire`, and the container builds it when the engine is created.
+`Autowire`, and the container builds it when the engine is created. The environment itself comes as the argument of
+`configure()`: resolving `Twig\Environment` inside a configurator or hook throws a `LogicException`, and a configurator
+or extension taking `Twig\Environment` in its constructor cannot be built
+([rendering.md](rendering.md#the-twig-environment-from-the-container)).
+
+A configurator only adds to the environment. Reading from it — `getFunction()`, `getFilters()`, `getTests()`,
+`getTokenParsers()` and the like — initializes the extensions, and every configurator and hook that runs after it then
+fails on its structural changes with a `LogicException`.
 
 ## Creating the engine freezes the config
 
-Resolving `TwigEngine`, `ViewsInterface` or `ViewManager` creates the engine, which freezes the `views` and
+Resolving `TwigEngine`, `ViewsInterface`, `ViewManager` or `Twig\Environment` creates the engine, which freezes the `views` and
 `views/twig` configs. From then on `ViewsBootloader::addDirectory()`, `addCacheDependency()` and every `TwigBootloader`
 method throw `Spiral\Config\Exception\ConfigDeliveredException` — in the bootloaders of later stages and in `boot()`
 methods that run after. Keep such a resolve, a hook included, in a `boot()` of the last kernel stage; inject views into

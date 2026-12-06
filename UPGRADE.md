@@ -207,9 +207,11 @@ moment it was created; resolve the environment where it is used to follow the cu
 configurators and `TwigEngine::configure()`, not through this environment, which belongs to one view context. See
 "The Twig environment as a service" in the README.
 
-`TwigBootloader` now owns the `Twig\Environment` binding. An application that binds `Twig\Environment` itself, e.g. to a
-separate Twig for mail, has to declare that binding in a bootloader loaded after `TwigBootloader`, or in the `boot()`
-method of any bootloader, which runs after every `init()`; otherwise it is replaced.
+`TwigBootloader` now owns the `Twig\Environment` binding, declared in its `BINDINGS`, which Spiral applies for every
+bootloader of a kernel stage before any `init()`. An application that binds `Twig\Environment` itself, e.g. to a
+separate Twig for mail, keeps its binding only when it is made after `TwigBootloader`'s: through `BINDINGS` or
+`SINGLETONS` of a bootloader loaded after it in the same stage, or in `init()` / `boot()` of any bootloader of
+`TwigBootloader`'s stage or a later one. A binding made in an earlier stage, in its `boot()` too, is replaced.
 
 ## API
 

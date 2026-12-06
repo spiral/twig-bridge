@@ -30,7 +30,20 @@ Where code looks up the `TwigEngine` in `ViewManager::getEngines()` only to use 
 
 Done when no code changes an environment returned by `getEnvironment()` or the container.
 
-## 3. Exceptions
+## 3. An own `Twig\Environment` binding
+
+`TwigBootloader` now binds `Twig\Environment` to the views' environment through its `BINDINGS`, which Spiral applies
+for every bootloader of a kernel stage before any `init()`. Find bindings of `Twig\Environment` in the app's
+bootloaders (`BINDINGS` / `SINGLETONS`, `bind()` / `bindSingleton()` calls), e.g. a separate Twig for mail. One
+survives only when it is made after `TwigBootloader`'s: through `BINDINGS` / `SINGLETONS` of a bootloader loaded after
+it in the same stage, or in `init()` / `boot()` of any bootloader of `TwigBootloader`'s stage or a later one. A binding
+made in an earlier stage, its `boot()` included, is replaced. Code that should get the views' environment drops its own
+binding instead.
+
+Done when every remaining `Twig\Environment` binding is made in `TwigBootloader`'s stage or a later one, and none is a
+`BINDINGS` / `SINGLETONS` entry of a bootloader loaded before it.
+
+## 4. Exceptions
 
 Find `catch` blocks and `instanceof` checks on `Twig\Error\Error`, `RuntimeError`, `SyntaxError` or `LoaderError`
 around rendering. Catch `Spiral\Views\Exception\ViewException` instead (it covers `RenderException` and
@@ -39,7 +52,7 @@ around rendering. Catch `Spiral\Views\Exception\ViewException` instead (it cover
 
 Done when every catch around rendering names a Spiral view exception and nothing extends the two final classes.
 
-## 4. Escaping
+## 5. Escaping
 
 List templates named `*.js.twig`, `*.json.twig`, `*.css.twig`, `*.txt.twig`: they now escape by extension (JavaScript,
 CSS, none) instead of HTML. Review each one's output, especially `*.txt.twig` mails that print user data, or keep HTML
@@ -47,21 +60,21 @@ everywhere with `$twig->setOption('autoescape', 'html')`.
 
 Done when each such template is reviewed or `autoescape` is set explicitly.
 
-## 5. Cache
+## 6. Cache
 
 Find a Twig `cache` option in `setOption()` calls or `views/twig.php`. With the Spiral view cache off it now takes
 effect: remove it to keep compiling in memory, or keep it with `auto_reload` enabled in development.
 
 Done when the `cache` option is absent or intended.
 
-## 6. Engines built by hand
+## 7. Engines built by hand
 
 Only for `new TwigEngine(...)`: the first argument is `?Twig\Cache\CacheInterface` — pass `null` where `true` or
 `false` was passed.
 
 Done when no `new TwigEngine(` passes a boolean.
 
-## 7. Custom processors and contexts
+## 8. Custom processors and contexts
 
 Find classes implementing `Spiral\Views\ProcessorInterface` or `Spiral\Views\ContextInterface`. Processors now get
 `Stringable` dependency values as strings from `resolveValue()`; a custom context is reduced to its dependencies, its
@@ -70,7 +83,7 @@ own `getID()` and `resolveValue()` are not called.
 Done when no processor expects an object from `resolveValue()` and no custom context relies on its own `getID()` or
 `resolveValue()`.
 
-## 8. Locale switches around a fetched view
+## 9. Locale switches around a fetched view
 
 Find code that calls `$views->get()`, then changes the locale (`setLocale()`, `addDependency()`) and renders that view:
 the view now keeps the locale it was fetched in ([rendering.md](rendering.md#locale-and-context)). Move the switch

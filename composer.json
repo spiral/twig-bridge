@@ -92,8 +92,7 @@
             "llm/skills": true,
             "spiral/composer-publish-plugin": true
         },
-        "platform": {
-        }
+        "platform": {}
     },
     "minimum-stability": "dev",
     "prefer-stable": true

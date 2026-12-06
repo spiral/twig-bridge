@@ -33,6 +33,8 @@ composer require spiral/twig-bridge
 [![License](https://img.shields.io/packagist/l/spiral/twig-bridge.svg?style=flat-square)](LICENSE)
 [![Total Downloads](https://img.shields.io/packagist/dt/spiral/twig-bridge.svg?style=flat-square)](https://packagist.org/packages/spiral/twig-bridge/stats)
 
+Requires PHP 8.2+, Spiral Framework 3.16+ and Twig 3.31.1+. Upgrading from 2.x: see [UPGRADE.md](UPGRADE.md).
+
 Add `Spiral\Twig\Bootloader\TwigBootloader` to the bootloaders of your application:
 
 ```php
@@ -105,6 +107,18 @@ return [
     ],
 ];
 ```
+
+### Errors
+
+- An error raised while rendering, including one in an included template or a layout, comes out as
+  `Spiral\Views\Exception\RenderException`; the Twig error is its previous exception, and the file and line point at the
+  template.
+- A syntax error in the rendered template itself comes out as `Spiral\Twig\Exception\SyntaxException`, a
+  `Spiral\Views\Exception\CompileException`.
+- An invalid `config/views/twig.php` entry, or an extension or processor of the wrong type, throws
+  `Spiral\Twig\Exception\ConfigException` when the engine is created.
+
+`catch (\Spiral\Views\Exception\ViewException $e)` covers rendering and syntax errors.
 
 ## Translation
 

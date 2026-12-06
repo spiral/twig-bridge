@@ -41,3 +41,32 @@ jobs:
       # setup-php on Windows leaves fileinfo off; league/flysystem-local (via spiral/framework) requires it.
       extensions: sockets, fileinfo
       coverage: none
+
+  # Tracks compatibility with the upcoming Twig 4 without allowing it in composer.json:
+  # the constraint is rewritten only inside this job, and a failure does not block the PR.
+  testo-twig4:
+    name: testo / Twig 4 (PHP 8.5, highest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - name: 📦 Check out the codebase
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 🛠️ Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          ini-values: error_reporting=E_ALL
+          coverage: none
+
+      - name: 📥 Install dependencies with Twig 4
+        run: |
+          composer require "twig/twig:^4.0@beta" --no-update --no-interaction
+          composer update --prefer-dist --no-interaction --no-progress --with-all-dependencies
+          composer show twig/twig | grep -E '^versions'
+
+      - name: 🧪 Run tests
+        run: vendor/bin/testo

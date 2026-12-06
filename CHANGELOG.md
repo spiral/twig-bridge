@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/spiral/twig-bridge/compare/v2.1.0...v2.1.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **exception:** build SyntaxException from a SyntaxError without a source context ([#43](https://github.com/spiral/twig-bridge/issues/43)) ([3cba8b9](https://github.com/spiral/twig-bridge/commit/3cba8b9136a4f5883f6d48272442c77fa8c77d51))
+
 ## [2.1.0](https://github.com/spiral/twig-bridge/compare/v2.0.1...v2.1.0) (2026-12-05)
 
 

@@ -8,6 +8,7 @@ use Spiral\Core\Container\Autowire;
 use Spiral\Twig\Bootloader\TwigBootloader;
 use Spiral\Twig\Config\TwigConfig;
 use Spiral\Twig\Exception\ConfigException;
+use Spiral\Twig\Tests\Acceptance\Fixture\ShoutConfigurator;
 use Spiral\Twig\TwigEngine;
 use Spiral\Views\Processor\ContextProcessor;
 use Testo\Assert;
@@ -90,6 +91,38 @@ final class ConfigTest extends BaseTest
         (new TwigConfig(['extensions' => [123]]))->getExtensions();
     }
 
+    public function testConfiguratorsAreWiredLikeExtensions(): void
+    {
+        $closure = static function (): void {};
+        $config = new TwigConfig(['configurators' => [ShoutConfigurator::class, $closure]]);
+
+        [$wired, $given] = $config->getConfigurators();
+
+        Assert::instanceOf($wired->resolve($this->getContainer()), ShoutConfigurator::class);
+        Assert::same($given, $closure);
+    }
+
+    public function testInvalidConfiguratorThrowsConfigException(): never
+    {
+        Expect::exception(ConfigException::class);
+
+        (new TwigConfig(['configurators' => [[]]]))->getConfigurators();
+    }
+
+    public function testConfiguratorStringMustNameAConfiguratorClass(): void
+    {
+        foreach (['strlen', ShoutConfigurator::class . '::configure', 'App\\Missing', CoreExtension::class] as $name) {
+            $rejected = false;
+            try {
+                (new TwigConfig(['configurators' => [$name]]))->getConfigurators();
+            } catch (ConfigException) {
+                $rejected = true;
+            }
+
+            Assert::true($rejected, $name);
+        }
+    }
+
     public function testInvalidProcessorThrowsConfigException(): never
     {
         Expect::exception(ConfigException::class);
@@ -124,6 +157,30 @@ final class ConfigTest extends BaseTest
                 $e = $e->getPrevious();
             }
 
+            Assert::instanceOf($e, ConfigException::class);
+        }
+    }
+
+    public function testConfiguratorOfWrongShapeThrowsConfigException(): void
+    {
+        $invokable = new class {
+            public function __invoke(\Twig\Environment $twig): void {}
+        };
+
+        foreach ([static fn(string $name) => null, $invokable] as $configurator) {
+            $this->setUp();
+            $this->getContainer()->get(TwigBootloader::class)->addConfigurator($configurator);
+
+            $e = null;
+            try {
+                $this->getContainer()->get(TwigEngine::class);
+            } catch (\Throwable $e) {
+            }
+
+            // The container wraps errors raised by a factory into its own exceptions.
+            while ($e !== null && !$e instanceof ConfigException) {
+                $e = $e->getPrevious();
+            }
             Assert::instanceOf($e, ConfigException::class);
         }
     }

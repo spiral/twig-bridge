@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Spiral\Twig\Tests;
 
+use Spiral\Twig\Bootloader\TwigBootloader;
 use Spiral\Twig\Extension\TranslatorExtension;
+use Spiral\Views\Context\ValueDependency;
 use Spiral\Views\ViewContext;
 use Testo\Assert;
 use Testo\Test;
+use Twig\Environment;
 use Twig\Extension\CoreExtension;
 
 #[Test]
@@ -33,13 +36,15 @@ final class ExtensionTest extends BaseTest
 
     public function testGlobalExtension(): void
     {
+        $this->getContainer()->get(TwigBootloader::class)->addConfigurator(
+            static fn(Environment $twig) => $twig->getExtension(CoreExtension::class)->setTimezone('Europe/Paris'),
+        );
         $twig = $this->getTwig();
-        $env = $this->getTwig()->getEnvironment(new ViewContext());
-        $extension = $env->getExtension(CoreExtension::class);
-        $extension->setTimezone('Europe/Paris');
+        $date = new \DateTime('2021-06-01 00:00', new \DateTimeZone('UTC'));
 
-        Assert::same($twig->get('extensions:timezone', new ViewContext())
-            ->render(['test_date' => new \DateTime('2021-06-01 00:00', new \DateTimeZone('UTC'))]), '02:00 CEST');
+        foreach (self::contexts() as $context) {
+            Assert::same($twig->get('extensions:timezone', $context)->render(['test_date' => $date]), '02:00 CEST');
+        }
     }
 
     public function testTranslatorExtensionSkippedWithoutTranslator(): void
@@ -49,10 +54,25 @@ final class ExtensionTest extends BaseTest
 
     public function testCustomExtension(): void
     {
+        $this->getContainer()->get(TwigBootloader::class)->addConfigurator(
+            static fn(Environment $twig) => $twig->addExtension(new PrefixExtension()),
+        );
         $twig = $this->getTwig();
-        $env = $twig->getEnvironment(new ViewContext());
-        $env->addExtension(new PrefixExtension());
 
-        Assert::same($twig->get('extensions:prefix', new ViewContext())->render(['test_word' => 'hello']), 'hellotest_prefix');
+        foreach (self::contexts() as $context) {
+            Assert::same($twig->get('extensions:prefix', $context)->render(['test_word' => 'hello']), 'hellotest_prefix');
+        }
+    }
+
+    /**
+     * @return list<ViewContext> Contexts that get environments of their own.
+     */
+    private static function contexts(): array
+    {
+        return [
+            new ViewContext(),
+            (new ViewContext())->withDependency(new ValueDependency('theme', 'light')),
+            (new ViewContext())->withDependency(new ValueDependency('theme', 'dark')),
+        ];
     }
 }

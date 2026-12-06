@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Spiral\Twig;
 
+use Spiral\Twig\Exception\ConfigException;
 use Spiral\Twig\Exception\SyntaxException;
+use Spiral\Twig\Internal\EngineConstruction;
 use Spiral\Twig\Internal\EnvironmentHooks;
 use Spiral\Twig\Internal\FiberLocal;
 use Spiral\Views\Context\ValueDependency;
@@ -46,6 +48,8 @@ final class TwigEngine implements EngineInterface
      * @param array<EnvironmentConfiguratorInterface|\Closure(Environment): void> $configurators Run on every new
      *        environment after the extensions are added, so they may still add functions, filters and globals.
      * @throws \InvalidArgumentException When a closure cannot take an environment as its only argument.
+     * @throws ConfigException When called while `TwigBootloader` builds the configured engine, e.g. by the container
+     *         autowiring an engine for a class that needs the views.
      */
     public function __construct(
         private readonly ?TwigCacheInterface $cache = null,
@@ -54,6 +58,8 @@ final class TwigEngine implements EngineInterface
         private readonly array $processors = [],
         array $configurators = [],
     ) {
+        EngineConstruction::assertAllowed();
+
         $list = [];
         foreach ($configurators as $configurator) {
             $list[] = self::toClosure($configurator);

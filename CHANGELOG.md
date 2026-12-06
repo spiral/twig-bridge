@@ -10,8 +10,7 @@
 * `TwigEngine::getEnvironment($context)` returns the environment of that context only; set up Twig with a configurator or `TwigEngine::configure()` instead.
 * make all classes final and analyse with Psalm at level 1 ([#42](https://github.com/spiral/twig-bridge/issues/42))
 * **exception:** ConfigException and SyntaxException are final. TwigEngine::__construct() takes `?Twig\Cache\CacheInterface $cache` instead of `CacheInterface|bool|null`; TwigEngine::withLoader() returns `self`, TwigEngine::get() returns `TwigView`, and the protected `EXTENSION` constant and `normalize()` method are private. TwigConfig::getExtensions() and getProcessors() are documented as `list<Autowire|object>`; TwigConfig throws ConfigException for a non-array `options`, `extensions` or `processors` entry and for an empty class name, and the bootloader throws ConfigException for an extension that is not a Twig ExtensionInterface or a processor that is not a ProcessorInterface.
-* require Twig 3.31.1 and Spiral Framework 3.16 ([#41](https://github.com/spiral/twig-bridge/issues/41))
-* the package requires twig/twig ^3.31.1 and spiral/framework ^3.16, and no longer lists spiral/core and spiral/views (they come with spiral/framework). The application also needs a psr/http-factory-implementation, which spiral/framework 3.16+ requires.
+* require Twig 3.31.1 and Spiral 3.16 ([#41](https://github.com/spiral/twig-bridge/issues/41))
 * with the Spiral view cache disabled, a Twig `cache` option set in the application is now applied, and compiled templates are written there. Remove the option to keep compiling in memory.
 * the Twig `autoescape` option now defaults to `'name'`: `*.js.twig`/`*.json.twig` get JavaScript escaping, `*.css.twig` CSS escaping, `*.txt.twig` none. Set `autoescape` to `'html'` to restore the previous behaviour.
 * TwigView::render() and renderBlock() throw Spiral\Views\Exception\RenderException instead of Twig\Error\RuntimeError, SyntaxError or LoaderError; the original Twig error is available through getPrevious().
@@ -21,7 +20,7 @@
 * configure every Twig environment through configurators and hooks ([#53](https://github.com/spiral/twig-bridge/issues/53)) ([9d72ebe](https://github.com/spiral/twig-bridge/commit/9d72ebe782207e4da5502c72b4743313f6191b44)), closes [#51](https://github.com/spiral/twig-bridge/issues/51)
 * escape templates by file extension by default ([#37](https://github.com/spiral/twig-bridge/issues/37)) ([bc5af8f](https://github.com/spiral/twig-bridge/commit/bc5af8fe1c0126555f00728d2af680d4633c6f60))
 * provide the Twig environment as a container service ([#57](https://github.com/spiral/twig-bridge/issues/57)) ([17056a1](https://github.com/spiral/twig-bridge/commit/17056a1995cf6e2748c4b42b758f24d6b07aba62)), closes [#10](https://github.com/spiral/twig-bridge/issues/10)
-* require Twig 3.31.1 and Spiral Framework 3.16 ([#41](https://github.com/spiral/twig-bridge/issues/41)) ([4c2ae9a](https://github.com/spiral/twig-bridge/commit/4c2ae9aa321891e8819852438c157d5df856626a))
+* require Twig 3.31.1 and Spiral 3.16 ([#41](https://github.com/spiral/twig-bridge/issues/41)) ([4c2ae9a](https://github.com/spiral/twig-bridge/commit/4c2ae9aa321891e8819852438c157d5df856626a))
 * respect the Twig cache option when the view cache is disabled ([#40](https://github.com/spiral/twig-bridge/issues/40)) ([e98db38](https://github.com/spiral/twig-bridge/commit/e98db3863f7620534c0fcdf78e2c9b996d1fae6c))
 * ship the spiral-twig-bridge agent skill ([#56](https://github.com/spiral/twig-bridge/issues/56)) ([0f9aded](https://github.com/spiral/twig-bridge/commit/0f9aded76a99c190e2c9e8e6a358b333ddd92843))
 
@@ -50,7 +49,6 @@
 
 ### Build System
 
-* install Psalm from the root require-dev ([4c2ae9a](https://github.com/spiral/twig-bridge/commit/4c2ae9aa321891e8819852438c157d5df856626a))
 * require the Spiral components instead of spiral/framework ([#54](https://github.com/spiral/twig-bridge/issues/54)) ([f6364b4](https://github.com/spiral/twig-bridge/commit/f6364b4b23639989e8892d92dd79d58cc2bf832c))
 
 

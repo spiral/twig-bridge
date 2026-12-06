@@ -2,11 +2,33 @@
     "name": "spiral/twig-bridge",
     "type": "library",
     "description": "Spiral Framework: Twig Adapter",
+    "keywords": [
+        "spiral",
+        "spiral-framework",
+        "twig",
+        "templates",
+        "template-engine",
+        "views",
+        "bridge"
+    ],
+    "homepage": "https://spiral.dev",
     "license": "MIT",
     "authors": [
         {
             "name": "Anton Titov / Wolfy-J",
             "email": "wolfy.jd@gmail.com"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/spiral/twig-bridge/issues",
+        "source": "https://github.com/spiral/twig-bridge",
+        "docs": "https://spiral.dev/docs/views-twig",
+        "chat": "https://discord.gg/V6EK4he"
+    },
+    "funding": [
+        {
+            "type": "github",
+            "url": "https://github.com/sponsors/spiral"
         }
     ],
     "require": {

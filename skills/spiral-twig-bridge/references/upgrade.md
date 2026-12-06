@@ -5,12 +5,19 @@ each ends on a check over the application code (`app/`, `src/`, config, template
 
 ## 1. Dependencies
 
-Set `"spiral/twig-bridge": "^3.0"` and run `composer update spiral/twig-bridge spiral/framework twig/twig -W`. Install
-a PSR-17 implementation (`spiral/nyholm-bridge` or `nyholm/psr7`) if Composer asks for
-`psr/http-factory-implementation`; require `spiral/core` / `spiral/views` directly if the app used them without
-requiring `spiral/framework`.
+The bridge 3.x requires only the Spiral components (`spiral/boot`, `config`, `core`, `files`, `views` 3.16+), while 2.x
+pulled in the whole `spiral/framework`. In order:
 
-Done when the update resolves and `composer show spiral/twig-bridge` reports 3.x.
+1. If `spiral/framework` is missing from the app's own `require`, add it: `composer require spiral/framework:~3.16
+   --no-update` (`~3.16` equals `^3.16` here; Windows shells strip `^`). An app that already lists the framework keeps
+   its constraint when it allows 3.16 or later and raises it to `~3.16` otherwise. Without the framework in `require`,
+   the update removes it and everything only it pulled in (console, HTTP, logging, mail), keeping just the five
+   components. Dropping the framework is a separate migration, outside this procedure.
+2. Set `"spiral/twig-bridge": "^3.0"` in `composer.json` and run
+   `composer update spiral/twig-bridge spiral/framework twig/twig -W`.
+
+Done when the update resolves, `composer show spiral/twig-bridge` reports 3.x, and `composer show spiral/framework`
+reports 3.16 or later.
 
 ## 2. Setup done on an environment
 

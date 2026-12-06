@@ -19,7 +19,9 @@ Done when a template renders through `ViewsInterface` and `{{ get('<binding>') }
 already bound, and `Spiral\Bootloader\Views\TranslatedCacheBootloader` binds it. Within one kernel stage the order does
 not matter — Spiral binds every bootloader's singletons before running any `init()`. Load `TranslatedCacheBootloader`
 in the same stage as `TwigBootloader` or an earlier one: with `TwigBootloader` in `LOAD` and `TranslatedCacheBootloader`
-in `APP` (or booted later), `[[...]]` stays in the output as plain text.
+in `APP` (or booted later), `[[...]]` stays in the output as plain text. Both classes ship with `spiral/framework`: an
+app built on the Spiral components alone has no `[[...]]` blocks — only `trans()` and `locale()`, once it binds a
+translator itself.
 
 ## The config file replaces lists
 

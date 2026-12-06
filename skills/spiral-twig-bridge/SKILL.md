@@ -6,7 +6,8 @@ description: Twig templates in a Spiral application through spiral/twig-bridge �
 # spiral/twig-bridge
 
 The bridge registers Twig as an engine of Spiral views: `*.twig` templates render through `ViewsInterface`, after
-Spiral view processors (`@{...}` context values, `[[...]]` translations) have rewritten their source.
+Spiral view processors (`@{...}` context values, `[[...]]` translations — the latter only with `spiral/framework`) have
+rewritten their source.
 
 `vendor/spiral/twig-bridge/README.md` is the API reference, and `UPGRADE.md` next to it describes the 2.x → 3.0
 changes; the references below point into their sections.

@@ -33,7 +33,12 @@
     ],
     "require": {
         "php": "^8.2",
-        "spiral/framework": "^3.16",
+        "psr/container": "^1.1 || ^2.0",
+        "spiral/boot": "^3.16",
+        "spiral/config": "^3.16",
+        "spiral/core": "^3.16",
+        "spiral/files": "^3.16",
+        "spiral/views": "^3.16",
         "twig/twig": "^3.31.1"
     },
     "require-dev": {
@@ -42,7 +47,11 @@
         "nyholm/psr7": "^1.8",
         "roxblnfk/unpoly": "^1.8",
         "spiral/dumper": "^3.3.1",
+        "spiral/framework": "^3.16",
         "testo/testo": "^0.10.62"
+    },
+    "suggest": {
+        "spiral/translator": "Enables the trans function/filter and locale() in templates once TranslatorInterface is bound; [[...]] locale blocks also need spiral/framework"
     },
     "autoload": {
         "psr-4": {
@@ -59,6 +68,7 @@
     "scripts": {
         "cs:diff": "php-cs-fixer fix --dry-run -v --diff --config=vendor-bin/code-style/.php-cs-fixer.dist.php",
         "cs:fix": "php-cs-fixer fix -v --config=vendor-bin/code-style/.php-cs-fixer.dist.php",
+        "deps:check": "composer-dependency-analyser --config=vendor-bin/dependency-analyser/composer-dependency-analyser.php",
         "psalm": "psalm -c vendor-bin/psalm/psalm.xml",
         "psalm:baseline": "psalm -c vendor-bin/psalm/psalm.xml --set-baseline=vendor-bin/psalm/psalm-baseline.xml",
         "psalm:ci": "psalm -c vendor-bin/psalm/psalm.xml --output-format=github --shepherd --show-info=false --stats --threads=4",

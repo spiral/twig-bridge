@@ -33,7 +33,7 @@ composer require spiral/twig-bridge
 [![License](https://img.shields.io/packagist/l/spiral/twig-bridge.svg?style=flat-square)](LICENSE)
 [![Total Downloads](https://img.shields.io/packagist/dt/spiral/twig-bridge.svg?style=flat-square)](https://packagist.org/packages/spiral/twig-bridge/stats)
 
-Requires PHP 8.2+, Spiral Framework 3.16+ and Twig 3.31.1+. Upgrading from 2.x: see [UPGRADE.md](UPGRADE.md).
+Requires PHP 8.2+, Spiral components 3.16+ (`spiral/boot`, `config`, `core`, `files`, `views` — all part of `spiral/framework`) and Twig 3.31.1+. `spiral/translator` is optional. Upgrading from 2.x: see [UPGRADE.md](UPGRADE.md).
 
 Add `Spiral\Twig\Bootloader\TwigBootloader` to the bootloaders of your application:
 
@@ -196,7 +196,8 @@ return [
 
 ## Translation
 
-When `Spiral\Translator\TranslatorInterface` is bound (e.g. via `I18nBootloader`), templates get
+When `Spiral\Translator\TranslatorInterface` is bound (by the framework's `I18nBootloader`, or by the application
+itself when it uses `spiral/translator` without the framework), templates get
 a `trans` function and filter, and a `locale()` function:
 
 ```twig
@@ -215,10 +216,10 @@ translation renders the source string with placeholders filled in.
 >   pass it explicitly: `trans('Hello', {}, null, 'ru')`.
 > - The output is escaped. Don't apply `|raw` to a translation that takes untrusted parameters:
 >   placeholders are filled in before escaping, so `|raw` leaves them unescaped as well.
-> - With `autoRegister` enabled (the default in debug mode) every missing string is saved to the
->   locale catalogue, so translate only static strings, not user content like `comment.body|trans`.
-> - `i18n:index` scans PHP code only, so `trans` strings from templates reach the catalogue only
->   through `autoRegister` when the page renders.
+> - With `autoRegister` enabled (the framework's `I18nBootloader` enables it in debug mode) every missing string is
+>   saved to the locale catalogue, so translate only static strings, not user content like `comment.body|trans`.
+> - `i18n:index` (a `spiral/framework` command) scans PHP code only, so `trans` strings from templates reach the
+>   catalogue only through `autoRegister` when the page renders.
 > - If your own extension defines `trans` or `locale`, it takes precedence over the bundled one.
 
 ## Agent skills

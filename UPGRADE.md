@@ -2,21 +2,42 @@
 
 ## Requirements
 
-PHP stays at `^8.2`. The minimum versions of the dependencies go up ([#41](https://github.com/spiral/twig-bridge/pull/41)):
+PHP stays at `^8.2`. The minimum versions of the dependencies go up, and the package requires the Spiral components it
+uses instead of the whole `spiral/framework` ([#41](https://github.com/spiral/twig-bridge/pull/41),
+[#54](https://github.com/spiral/twig-bridge/pull/54)):
 
-| Package            | 2.x      | 3.0       |
-|--------------------|----------|-----------|
-| `spiral/framework` | `^3.0`   | `^3.16`   |
-| `twig/twig`        | `^3.3.3` | `^3.31.1` |
+| Package                                                                      | 2.x                                                          | 3.0       |
+|------------------------------------------------------------------------------|--------------------------------------------------------------|-----------|
+| Spiral components (`spiral/boot`, `config`, `core`, `files`, `views`)        | `spiral/framework`, `spiral/core`, `spiral/views` `^3.0`     | `^3.16`   |
+| `twig/twig`                                                                  | `^3.3.3`                                                     | `^3.31.1` |
+
+2.x always installed `spiral/framework`, so an application may use it without listing it in its own `require`. If the
+framework is missing from the application's `require`, add it **before** updating — otherwise the update removes the
+framework and everything only it pulled in (console, HTTP, logging, mail, …), keeping just the five components:
 
 ```bash
-composer update spiral/framework twig/twig
+composer require spiral/framework:~3.16 --no-update
 ```
 
-- spiral/framework 3.16+ requires a PSR-17 implementation. If Composer reports a missing
-  `psr/http-factory-implementation`, install one, e.g. `spiral/nyholm-bridge` or `nyholm/psr7`.
-- `spiral/core` and `spiral/views` are no longer required directly: `spiral/framework` replaces them. If you relied on this
-  package to pull them in on their own, require them (or `spiral/framework`) yourself.
+(`~3.16` means `>=3.16 <4.0`, like `^3.16`; it is written without `^` because Windows shells strip that character.
+An application that already lists the framework keeps its own constraint if it allows 3.16 or later, and raises it to
+`~3.16` otherwise.)
+
+Then set `"spiral/twig-bridge": "^3.0"` in `composer.json` and update:
+
+```bash
+composer update spiral/twig-bridge spiral/framework twig/twig -W
+```
+
+Dropping the framework and keeping only the components is a separate migration: before it, run the update with
+`--dry-run` and check that none of the packages it removes is used by the application.
+
+- `spiral/framework` 3.16+ replaces the components, so an application on the framework gets nothing else new.
+- `spiral/translator` is optional (`suggest`): the `trans` function/filter and `locale()` work whenever
+  `TranslatorInterface` is bound. `[[...]]` locale blocks still need `spiral/framework`: their `LocaleProcessor` and the
+  `TranslatedCacheBootloader` that binds it ship with the framework.
+- `spiral/framework` requires a PSR-17 implementation (`psr/http-factory-implementation`), as every stable 3.x release
+  did, so an application on 2.x already has one.
 
 ## Escaping
 

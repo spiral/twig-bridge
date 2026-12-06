@@ -11,7 +11,6 @@ use Spiral\Config\Patch\Append;
 use Spiral\Core\Container\Autowire;
 use Spiral\Core\FactoryInterface;
 use Spiral\Translator\TranslatorInterface;
-use Spiral\Translator\Views\LocaleProcessor;
 use Spiral\Twig\Config\TwigConfig;
 use Spiral\Twig\EnvironmentConfiguratorInterface;
 use Spiral\Twig\Exception\ConfigException;
@@ -33,6 +32,12 @@ final class TwigBootloader extends Bootloader
         TwigEngine::class => [self::class, 'twigEngine'],
     ];
 
+    /**
+     * Ships with spiral/framework, not with a component; named by string so static analysis of the components alone
+     * resolves it. Bound only when the framework's TranslatedCacheBootloader runs.
+     */
+    private const LOCALE_PROCESSOR = 'Spiral\Translator\Views\LocaleProcessor';
+
     public function __construct(
         private readonly ConfiguratorInterface $config,
     ) {}
@@ -48,8 +53,8 @@ final class TwigBootloader extends Bootloader
 
         $views->addEngine(TwigEngine::class);
 
-        if ($container->has(LocaleProcessor::class)) {
-            $this->addProcessor(LocaleProcessor::class);
+        if ($container->has(self::LOCALE_PROCESSOR)) {
+            $this->addProcessor(self::LOCALE_PROCESSOR);
         }
     }
 

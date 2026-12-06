@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Spiral\Twig;
 
 use Spiral\Twig\Exception\SyntaxException;
+use Spiral\Views\Context\ValueDependency;
 use Spiral\Views\ContextInterface;
 use Spiral\Views\EngineInterface;
 use Spiral\Views\Exception\EngineException;
 use Spiral\Views\LoaderInterface;
 use Spiral\Views\ProcessorInterface;
+use Spiral\Views\ViewContext;
 use Twig\Cache\CacheInterface as TwigCacheInterface;
 use Twig\Environment;
 use Twig\Error\SyntaxError;
@@ -21,8 +23,9 @@ final class TwigEngine implements EngineInterface
     private const EXTENSION = 'twig';
 
     private ?LoaderInterface $loader = null;
-    private ?TwigLoader $twigLoader = null;
-    private ?Environment $environment = null;
+
+    /** @var array<string, Environment> Keyed by the context ID. */
+    private array $environments = [];
 
     /**
      * @param TwigCacheInterface|null $cache Takes precedence over the `cache` option; `null` leaves that option in effect.
@@ -42,16 +45,7 @@ final class TwigEngine implements EngineInterface
     {
         $engine = clone $this;
         $engine->loader = $loader->withExtension(self::EXTENSION);
-        $engine->twigLoader = new TwigLoader($engine->loader, $this->processors);
-        $engine->environment = new Environment($engine->twigLoader, $this->options);
-
-        if ($this->cache !== null) {
-            $engine->environment->setCache($this->cache);
-        }
-
-        foreach ($this->extensions as $extension) {
-            $engine->environment->addExtension($extension);
-        }
+        $engine->environments = [];
 
         return $engine;
     }
@@ -67,17 +61,18 @@ final class TwigEngine implements EngineInterface
     }
 
     /**
-     * Return environment locked to specific context.
+     * Returns the environment of the context as it is now: one environment per distinct context, whose
+     * templates keep resolving in that context however the given one changes later.
      */
     public function getEnvironment(ContextInterface $context): Environment
     {
-        if ($this->environment === null || $this->twigLoader === null) {
+        if ($this->loader === null) {
             throw new EngineException('No associated environment found.');
         }
 
-        $this->twigLoader->setContext($context);
+        $context = self::freeze($context);
 
-        return $this->environment;
+        return $this->environments[$context->getID()] ??= $this->createEnvironment($this->loader, $context);
     }
 
     #[\Override]
@@ -108,6 +103,39 @@ final class TwigEngine implements EngineInterface
     public function get(string $path, ContextInterface $context): TwigView
     {
         return new TwigView($this->compile($path, $context));
+    }
+
+    /**
+     * Twig loads included templates while rendering, through the environment's loader, so its context must not
+     * change after compilation; a dependency such as the locale reads its value live on every call.
+     */
+    private static function freeze(ContextInterface $context): ContextInterface
+    {
+        $frozen = new ViewContext();
+        foreach ($context->getDependencies() as $dependency) {
+            $frozen = $frozen->withDependency(
+                new ValueDependency($dependency->getName(), $dependency->getValue(), $dependency->getVariants()),
+            );
+        }
+
+        return $frozen;
+    }
+
+    private function createEnvironment(LoaderInterface $loader, ContextInterface $context): Environment
+    {
+        $twigLoader = new TwigLoader($loader, $this->processors);
+        $twigLoader->setContext($context);
+        $environment = new Environment($twigLoader, $this->options);
+
+        if ($this->cache !== null) {
+            $environment->setCache($this->cache);
+        }
+
+        foreach ($this->extensions as $extension) {
+            $environment->addExtension($extension);
+        }
+
+        return $environment;
     }
 
     private function normalize(string $path): string

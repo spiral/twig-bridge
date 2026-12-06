@@ -21,4 +21,5 @@ jobs:
         ['ubuntu-latest']
       php: >-
         ['8.2']
+      bin-tool: psalm
       command: composer psalm:ci

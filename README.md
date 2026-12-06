@@ -184,12 +184,17 @@ Do not set up Twig through this environment: a function or global added to it re
 configurator or `TwigEngine::configure()`. A configurator or hook that resolves `Twig\Environment` while setting up the
 environment of the same context gets a `LogicException`, wrapped in a container exception.
 
-A Twig extension or a configurator class that takes `Twig\Environment` in its constructor cannot be built: creating the
-engine fails at once with a container error whose resolving trace runs `ViewsInterface` → `ViewManager` →
-`TwigEngine` → the class → `Twig\Environment`, and whose root cause reads ``Can't autowire `Spiral\Views\ViewsInterface` ``
-or ``Can't autowire `Twig\Loader\LoaderInterface` ``. Take the environment as an argument of the runtime method
-instead: `new TwigFunction('name', $callable, ['needs_environment' => true])`, the same for `TwigFilter`, or the
-configurator's `configure(Environment $environment)`.
+A Twig extension, processor or configurator class that takes `Twig\Environment`, `ViewsInterface`, `ViewManager` or
+`TwigEngine` in its constructor, directly or through a service it takes, cannot be built: they all belong to the engine
+being created. Creating the engine fails at once with a container exception whose resolving trace names the class. Its
+root cause is usually a `Spiral\Twig\Exception\ConfigException`; when the type the class takes is itself the first thing
+resolved, the container reports it instead — ``Can't autowire `Spiral\Views\ViewsInterface` ``, or for
+`Twig\Environment` ``Can't autowire `Twig\Loader\LoaderInterface` ``. In that last case an application that binds the
+loader gets no error at all: the class quietly holds a separate, unconfigured environment. Take the environment as an
+argument of the runtime method: `new TwigFunction('name', $callable, ['needs_environment' => true])`, the same for
+`TwigFilter`, or the configurator's `configure(Environment $environment)`; resolve the views where they are used. A
+class given its own environment — through `new Autowire(Ext::class, ['environment' => $twig])`, or a `Twig\Environment`
+the application binds itself — is built as usual.
 
 The binding reads `ViewsInterface` and `ViewManager` of the root container. A `ViewsInterface` rebound in a child scope,
 through `runScope(new Scope(...))` or `runScoped()`, is not consulted; the deprecated `runScope([...])` with an array

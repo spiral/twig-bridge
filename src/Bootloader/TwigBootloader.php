@@ -17,6 +17,7 @@ use Spiral\Twig\EnvironmentConfiguratorInterface;
 use Spiral\Twig\Exception\ConfigException;
 use Spiral\Twig\Extension\ContainerExtension;
 use Spiral\Twig\Extension\TranslatorExtension;
+use Spiral\Twig\Internal\EngineConstruction;
 use Spiral\Twig\Internal\EnvironmentHooks;
 use Spiral\Twig\TwigCache;
 use Spiral\Twig\TwigEngine;
@@ -46,6 +47,9 @@ final class TwigBootloader extends Bootloader
      * resolves it. Bound only when the framework's TranslatedCacheBootloader runs.
      */
     private const LOCALE_PROCESSOR = 'Spiral\Translator\Views\LocaleProcessor';
+
+    /** @var \WeakMap<ContainerInterface, true>|null Containers currently building the `TwigEngine` singleton. */
+    private static ?\WeakMap $buildingEngine = null;
 
     public function __construct(
         private readonly ConfiguratorInterface $config,
@@ -137,6 +141,25 @@ final class TwigBootloader extends Bootloader
         FactoryInterface $factory,
         ContainerInterface $container,
     ): TwigEngine {
+        // Static, keyed by container: the container may call each factory on its own instance of this bootloader.
+        $building = self::$buildingEngine ??= new \WeakMap();
+        $building[$container] = true;
+
+        try {
+            return EngineConstruction::build(
+                fn(): TwigEngine => $this->createEngine($config, $viewConfig, $factory, $container),
+            );
+        } finally {
+            unset($building[$container]);
+        }
+    }
+
+    private function createEngine(
+        TwigConfig $config,
+        ViewsConfig $viewConfig,
+        FactoryInterface $factory,
+        ContainerInterface $container,
+    ): TwigEngine {
         $extensions = [];
         $hasTranslator = false;
         foreach ($config->getExtensions() as $extension) {
@@ -177,16 +200,34 @@ final class TwigBootloader extends Bootloader
             $cache = new TwigCache($viewConfig->getCacheDirectory());
         }
 
-        return new TwigEngine($cache, $config->getOptions(), $extensions, $processors, $configurators);
+        return EngineConstruction::configured(
+            static fn(): TwigEngine => new TwigEngine($cache, $config->getOptions(), $extensions, $processors, $configurators),
+        );
     }
 
     /**
      * The environment `ViewManager` renders through in its current context, not one of a separate engine.
      *
      * @throws EngineException When no `ViewManager` with a Twig engine is available.
+     * @throws ConfigException When asked for while the engine is being created.
      */
-    private function environment(ViewsInterface $views, ContainerInterface $container): Environment
+    private function environment(ContainerInterface $container): Environment
     {
+        // Checked before `ViewsInterface` is resolved: resolving it while the `TwigEngine` singleton is being built
+        // creates a `ViewManager` around a second, unconfigured engine instead of failing.
+        if (isset(self::$buildingEngine[$container])) {
+            throw new ConfigException(\sprintf(
+                '%1$s cannot be resolved while the Twig engine is being created: a Twig extension, processor or'
+                . ' configurator, or a service one of them takes, needs it in its constructor. Take the environment as'
+                . ' an argument instead: `needs_environment` on a TwigFunction or TwigFilter, or %2$s::configure().',
+                Environment::class,
+                EnvironmentConfiguratorInterface::class,
+            ));
+        }
+
+        /** @var mixed $views */
+        $views = $container->get(ViewsInterface::class);
+
         // A `ViewsInterface` decorator usually wraps the `ViewManager` singleton and renders through it.
         $manager = $views instanceof ViewManager ? $views : self::viewManager($container);
 

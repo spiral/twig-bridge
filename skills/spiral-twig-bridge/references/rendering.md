@@ -45,9 +45,14 @@ which compiles each view for its context, merges global variables and uses the v
   used.
 - Set up Twig through configurators and hooks ([setup.md](setup.md#where-each-kind-of-setup-goes)): a change made on
   this environment reaches one context.
-- A Twig extension or configurator class taking `Twig\Environment` in its constructor cannot be built — creating the
-  engine fails with a container error. Take the environment in the runtime method instead:
-  `['needs_environment' => true]` on a `TwigFunction` / `TwigFilter`, or the configurator's `configure()` argument.
+- A Twig extension, processor or configurator class taking `Twig\Environment`, `ViewsInterface`, `ViewManager` or
+  `TwigEngine` in its constructor, directly or through a service it takes, cannot be built — creating the engine fails
+  with a container exception whose trace names the class (root cause usually a `ConfigException`, or the container's
+  own `Can't autowire …` when that type is the first thing resolved). Take the environment in the runtime method
+  instead — `['needs_environment' => true]` on a `TwigFunction` / `TwigFilter`, or the configurator's `configure()`
+  argument — and resolve the views where they are used. One silent case remains: a class taking `Twig\Environment`,
+  with `Twig\Environment` resolved first and `Twig\Loader\LoaderInterface` bound by the app, gets a separate,
+  unconfigured environment.
 - A template from `createTemplate()` skips the view processors, so `[[...]]` and `@{...}` in that string stay as
   text; templates it includes or extends are processed in the environment's context.
 

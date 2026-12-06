@@ -7,9 +7,18 @@ namespace Spiral\Twig\Tests\Acceptance;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Spiral\Bootloader\Views\TranslatedCacheBootloader;
+use Spiral\Core\Container\Autowire;
 use Spiral\Translator\TranslatorInterface;
 use Spiral\Twig\Bootloader\TwigBootloader;
+use Spiral\Twig\Exception\ConfigException;
+use Spiral\Twig\Tests\Acceptance\Fixture\EngineAwareExtension;
+use Spiral\Twig\Tests\Acceptance\Fixture\EnvironmentAwareConfigurator;
+use Spiral\Twig\Tests\Acceptance\Fixture\EnvironmentAwareExtension;
+use Spiral\Twig\Tests\Acceptance\Fixture\EnvironmentAwareProcessor;
+use Spiral\Twig\Tests\Acceptance\Fixture\IndirectEnvironmentExtension;
 use Spiral\Twig\Tests\Acceptance\Fixture\ThemeDependency;
+use Spiral\Twig\Tests\Acceptance\Fixture\ViewManagerAwareExtension;
+use Spiral\Twig\Tests\Acceptance\Fixture\ViewsAwareExtension;
 use Spiral\Twig\Tests\Acceptance\Fixture\ViewsDecorator;
 use Spiral\Twig\TwigEngine;
 use Spiral\Views\Bootloader\ViewsBootloader;
@@ -22,6 +31,7 @@ use Spiral\Views\ViewsInterface;
 use Testo\Assert;
 use Testo\Test;
 use Twig\Environment;
+use Twig\Loader\ArrayLoader;
 use Twig\TwigFunction;
 
 /**
@@ -31,6 +41,9 @@ use Twig\TwigFunction;
 #[Test]
 final class EnvironmentServiceTest extends AcceptanceCase
 {
+    private const BUILDING = 'cannot be resolved while the Twig engine is being created';
+    private const SECOND_ENGINE = 'is being created while the configured one is being built';
+
     public function environmentFollowsTheActiveLocale(): void
     {
         $this->localizedProject();
@@ -164,6 +177,201 @@ final class EnvironmentServiceTest extends AcceptanceCase
         $e = $this->catch(fn() => $this->render('page'), \LogicException::class);
 
         Assert::string($e->getMessage())->contains('cannot use the environment');
+    }
+
+    public function environmentInAConstructorFailsWhenTheEngineIsResolvedFirst(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addExtension(EnvironmentAwareExtension::class);
+
+        $e = $this->catch(fn() => $this->container()->get(TwigEngine::class), ConfigException::class);
+
+        Assert::string($e->getMessage())->contains(self::BUILDING);
+    }
+
+    public function environmentInAConstructorFailsWhenViewsAreResolvedFirst(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addExtension(EnvironmentAwareExtension::class);
+
+        $e = $this->catch(fn() => $this->container()->get(ViewsInterface::class), ConfigException::class);
+
+        Assert::string($e->getMessage())->contains(self::BUILDING);
+    }
+
+    public function environmentInAConstructorFailsWhenViewManagerIsResolvedFirst(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addExtension(EnvironmentAwareExtension::class);
+
+        $e = $this->catch(fn() => $this->container()->get(ViewManager::class), ConfigException::class);
+
+        Assert::string($e->getMessage())->contains(self::BUILDING);
+    }
+
+    public function environmentInAConstructorFailsWhenTheEnvironmentIsResolvedFirst(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addExtension(EnvironmentAwareExtension::class);
+
+        // The container disables the `Twig\Environment` binding while it runs, so the nested request autowires the
+        // class itself and fails on its loader; the resolving trace names the extension.
+        $e = $this->catch(fn() => $this->container()->get(Environment::class), ContainerExceptionInterface::class);
+
+        Assert::string($e->getMessage())->contains(EnvironmentAwareExtension::class);
+        Assert::string($e->getMessage())->contains("Can't autowire `Twig\\Loader\\LoaderInterface`");
+    }
+
+    public function environmentInAConfiguratorConstructorFails(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addConfigurator(EnvironmentAwareConfigurator::class);
+
+        $e = $this->catch(fn() => $this->container()->get(TwigEngine::class), ConfigException::class);
+
+        Assert::string($e->getMessage())->contains(self::BUILDING);
+    }
+
+    public function environmentNeededIndirectlyFailsWhenTheEngineIsResolvedFirst(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addExtension(IndirectEnvironmentExtension::class);
+
+        $e = $this->catch(fn() => $this->container()->get(TwigEngine::class), ConfigException::class);
+
+        Assert::string($e->getMessage())->contains(self::BUILDING);
+    }
+
+    public function environmentNeededIndirectlyFailsWhenViewsAreResolvedFirst(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addExtension(IndirectEnvironmentExtension::class);
+
+        $e = $this->catch(fn() => $this->container()->get(ViewsInterface::class), ConfigException::class);
+
+        Assert::string($e->getMessage())->contains(self::BUILDING);
+    }
+
+    public function environmentNeededIndirectlyFailsWhenTheEnvironmentIsResolvedFirst(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addExtension(IndirectEnvironmentExtension::class);
+
+        $e = $this->catch(fn() => $this->container()->get(Environment::class), ContainerExceptionInterface::class);
+
+        Assert::string($e->getMessage())->contains(IndirectEnvironmentExtension::class);
+    }
+
+    public function viewsInAConstructorFailWhenTheEngineIsResolvedFirst(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addExtension(ViewsAwareExtension::class);
+
+        $e = $this->catch(fn() => $this->container()->get(TwigEngine::class), ConfigException::class);
+
+        Assert::string($e->getMessage())->contains(self::SECOND_ENGINE);
+    }
+
+    public function viewsInAConstructorFailWhenViewManagerIsResolvedFirst(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addExtension(ViewsAwareExtension::class);
+
+        $e = $this->catch(fn() => $this->container()->get(ViewManager::class), ConfigException::class);
+
+        Assert::string($e->getMessage())->contains(self::SECOND_ENGINE);
+    }
+
+    public function viewManagerInAConstructorFailsWhenTheEngineIsResolvedFirst(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addExtension(ViewManagerAwareExtension::class);
+
+        $e = $this->catch(fn() => $this->container()->get(TwigEngine::class), ConfigException::class);
+
+        Assert::string($e->getMessage())->contains(self::SECOND_ENGINE);
+    }
+
+    public function viewManagerInAConstructorFailsWhenViewsAreResolvedFirst(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addExtension(ViewManagerAwareExtension::class);
+
+        $e = $this->catch(fn() => $this->container()->get(ViewsInterface::class), ConfigException::class);
+
+        Assert::string($e->getMessage())->contains(self::SECOND_ENGINE);
+    }
+
+    public function viewsInAConstructorFailWithTheContainerErrorWhenViewsAreResolvedFirst(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addExtension(ViewsAwareExtension::class);
+
+        $e = $this->catch(fn() => $this->container()->get(ViewsInterface::class), ContainerExceptionInterface::class);
+
+        Assert::string($e->getMessage())->contains("Can't autowire `" . ViewsInterface::class . '`');
+    }
+
+    public function environmentInAProcessorConstructorFails(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addProcessor(EnvironmentAwareProcessor::class);
+
+        $e = $this->catch(fn() => $this->container()->get(TwigEngine::class), ConfigException::class);
+
+        Assert::string($e->getMessage())->contains(self::BUILDING);
+    }
+
+    public function engineInAConstructorFails(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addExtension(EngineAwareExtension::class);
+
+        $e = $this->catch(fn() => $this->container()->get(TwigEngine::class), ConfigException::class);
+
+        Assert::string($e->getMessage())->contains(self::SECOND_ENGINE);
+        Assert::string($e->getMessage())->contains(TwigEngine::class);
+    }
+
+    public function engineCanBeConstructedAfterAFailedBuild(): void
+    {
+        $this->container()->get(TwigBootloader::class)->addExtension(ViewsAwareExtension::class);
+        $this->catch(fn() => $this->container()->get(TwigEngine::class), ConfigException::class);
+
+        $engine = new TwigEngine();
+
+        Assert::instanceOf($engine, TwigEngine::class);
+    }
+
+    public function viewsInAConstructorLeaveNoViewsWithAnUnconfiguredEngine(): void
+    {
+        $this->project->view('page.twig', '{{ get("marker") }}');
+        $container = $this->container();
+        $container->bind('marker', static fn(): string => 'configured');
+        $container->get(TwigBootloader::class)->addExtension(ViewsAwareExtension::class);
+
+        $this->catch(fn() => $container->get(TwigEngine::class), ConfigException::class);
+        $e = $this->catch(fn() => $this->render('page'), ContainerExceptionInterface::class);
+
+        Assert::string($e->getMessage())->contains(ViewsAwareExtension::class);
+    }
+
+    public function failedEngineLeavesNoViewsWithAnUnconfiguredEngine(): void
+    {
+        $this->project->view('page.twig', '{{ get("marker") }}');
+        $container = $this->container();
+        $container->bind('marker', static fn(): string => 'configured');
+        $container->get(TwigBootloader::class)->addExtension(IndirectEnvironmentExtension::class);
+
+        $this->catch(fn() => $container->get(TwigEngine::class), ConfigException::class);
+        $e = $this->catch(fn() => $this->render('page'), ConfigException::class);
+
+        Assert::string($e->getMessage())->contains(self::BUILDING);
+    }
+
+    public function extensionTakesAnEnvironmentTheAppBindsItself(): void
+    {
+        $this->project->view('page.twig', 'ok');
+        $container = $this->container();
+        $container->bindSingleton(Environment::class, static fn(): Environment => new Environment(new ArrayLoader()));
+        $container->get(TwigBootloader::class)->addExtension(EnvironmentAwareExtension::class);
+
+        Assert::same($this->render('page'), 'ok');
+    }
+
+    public function extensionTakesAnEnvironmentPassedThroughAutowire(): void
+    {
+        $this->project->view('page.twig', 'ok');
+        $this->container()->get(TwigBootloader::class)->addExtension(
+            new Autowire(EnvironmentAwareExtension::class, ['environment' => new Environment(new ArrayLoader())]),
+        );
+
+        Assert::same($this->render('page'), 'ok');
     }
 
     /**

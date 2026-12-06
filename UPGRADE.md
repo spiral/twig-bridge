@@ -118,6 +118,50 @@ The engine now throws `ConfigException` while it is created if ([#42](https://gi
 
 In 2.x these failed later with a `TypeError` or `Error`.
 
+## One Twig environment per view context
+
+In 2.x the engine had a single Twig `Environment` and switched its loader to the context of each compile, so a template
+included while rendering could resolve in another request's locale or theme. The engine now keeps an environment per
+view context ([#51](https://github.com/spiral/twig-bridge/issues/51),
+[#52](https://github.com/spiral/twig-bridge/pull/52)), and `TwigEngine::getEnvironment($context)` returns the one of the
+given context. Anything set on that environment applies to that context only: the other environments are created
+without it.
+
+Move such setup to a configurator, which runs on every new environment before its extensions are initialized:
+
+```php
+// 2.x
+foreach ($container->get(ViewsInterface::class)->getEngines() as $engine) {
+    if ($engine instanceof TwigEngine) {
+        $environment = $engine->getEnvironment(new ViewContext());
+        $environment->addFunction(new TwigFunction('asset', $asset));
+        $environment->getExtension(CoreExtension::class)->setTimezone('Europe/Paris');
+    }
+}
+
+// 3.0, in a bootloader's init()
+$twig->addConfigurator(static function (Environment $environment) use ($asset): void {
+    $environment->addFunction(new TwigFunction('asset', $asset));
+    $environment->getExtension(CoreExtension::class)->setTimezone('Europe/Paris');
+});
+```
+
+A configurator is a closure taking the `Twig\Environment`, by value, as its only argument, or an object, an `Autowire` or
+a class name of a class implementing `Spiral\Twig\EnvironmentConfiguratorInterface`; `config/views/twig.php` takes the
+same values under `configurators`.
+
+For runtime state (runtime loaders, values of existing globals, `CoreExtension` settings) changed after the engine is
+created, call `TwigEngine::configure()` once while the application boots: the hook runs on every existing environment
+and on each later one, including those of the engine inside `ViewManager`. New functions, filters, tests, extensions and
+globals still have to come from a configurator: Twig rejects them once an environment has initialized its extensions,
+which happens on its first compile or render.
+
+Dependency values that are `Stringable` objects now reach processors through `resolveValue()` as strings.
+
+The context is reduced to its dependency values: a custom `ContextInterface` implementation is not consulted for its
+`getID()` or `resolveValue()`. Each distinct set of values gets its own environment, kept for the lifetime of the
+engine, so keep dependency values to a small fixed set.
+
 ## API
 
 Only matters if you create or extend `TwigEngine` yourself ([#42](https://github.com/spiral/twig-bridge/pull/42)).
@@ -135,5 +179,6 @@ Only matters if you create or extend `TwigEngine` yourself ([#42](https://github
 - `TwigEngine::withLoader()` returns `self` (was `EngineInterface`), `TwigEngine::get()` returns `TwigView`
   (was `ViewInterface`).
 - `TwigEngine::EXTENSION` and `TwigEngine::normalize()` are private (were protected).
+- `TwigEngine::__construct()` takes the configurators as a fifth argument, `$configurators`.
 - `TwigConfig::getExtensions()` and `getProcessors()` return `list<Autowire|object>`: objects from the config are
   returned as is (the 2.x docblock said `Autowire[]`).

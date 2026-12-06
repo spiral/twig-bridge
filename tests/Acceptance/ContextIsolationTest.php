@@ -70,6 +70,44 @@ final class ContextIsolationTest extends AcceptanceCase
         Assert::same($dark->render(), 'dark: dark');
     }
 
+    public function layoutKeepsTheContextOfTheView(): void
+    {
+        $this->project
+            ->view('layout.twig', '@{theme} [{% block body %}{% endblock %}]')
+            ->view('page.twig', '{% extends "layout" %}{% block body %}@{theme}{% endblock %}');
+
+        [$light, $dark] = $this->viewsInThemes('page');
+
+        Assert::same($light->render(), 'light [light]');
+        Assert::same($dark->render(), 'dark [dark]');
+    }
+
+    public function embeddedTemplateKeepsTheContextOfTheView(): void
+    {
+        $this->project
+            ->view('card.twig', '<@{theme}>{% block content %}{% endblock %}</@{theme}>')
+            ->view('page.twig', '@{theme}: {% embed "card" %}{% block content %}@{theme}{% endblock %}{% endembed %}');
+
+        [$light, $dark] = $this->viewsInThemes('page');
+
+        Assert::same($light->render(), 'light: <light>light</light>');
+        Assert::same($dark->render(), 'dark: <dark>dark</dark>');
+    }
+
+    /**
+     * @return array{ViewInterface, ViewInterface} The view compiled under `theme=light`, then under `theme=dark`.
+     */
+    private function viewsInThemes(string $view): array
+    {
+        $this->container()->get(ViewsBootloader::class)->addCacheDependency(ThemeDependency::class);
+        $views = $this->container()->get(ViewManager::class);
+
+        $light = $views->get($view);
+        $views->addDependency(new ValueDependency('theme', 'dark'));
+
+        return [$light, $views->get($view)];
+    }
+
     private function localizedPage(): void
     {
         $this->project

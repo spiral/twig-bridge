@@ -77,6 +77,77 @@ Compiled templates go to the Spiral view cache when it is enabled (`VIEW_CACHE`,
 and the Twig `cache` option is ignored then. With the view cache disabled, the `cache` option applies, e.g.
 `$twig->setOption('cache', directory('runtime') . 'twig')`.
 
+### Setting up the Twig environment
+
+The engine keeps a Twig `Environment` per view context: a context with `locale=en` and one with `locale=ru` render
+through two environments. A change made to the environment returned by `TwigEngine::getEnvironment($context)` stays in
+that one context, so set up Twig in one of the two ways below, which reach all of them.
+
+Twig accepts new extensions, functions, filters, tests and globals only until the environment initializes its
+extensions, which happens on its first compile or render, and throws a `LogicException` after that. Add those with a
+**configurator**, which runs on every new environment before that point. Register configurators in a bootloader's
+`init()`: once anything has created the engine, its config is frozen and `addConfigurator()` throws a
+`ConfigDeliveredException`.
+
+```php
+use Spiral\Boot\Bootloader\Bootloader;
+use Spiral\Twig\Bootloader\TwigBootloader;
+use Twig\Environment;
+use Twig\TwigFunction;
+
+class TwigSetupBootloader extends Bootloader
+{
+    public function init(TwigBootloader $twig): void
+    {
+        $twig->addConfigurator(static function (Environment $env): void {
+            $env->addFunction(new TwigFunction('asset', static fn(string $path): string => '/build/' . $path));
+            $env->addGlobal('app_name', 'Spiral');
+        });
+        $twig->addConfigurator(MyConfigurator::class);
+    }
+}
+```
+
+A configurator is a closure that takes the `Twig\Environment`, by value, as its only argument, or an object, an
+`Autowire` or a class name of a class implementing `Spiral\Twig\EnvironmentConfiguratorInterface`. A string is always
+read as a class name. Other callables, invokable objects and strings such as `'strlen'` included, are not accepted: a
+configurator of the wrong shape throws `Spiral\Twig\Exception\ConfigException` when the engine is created. The same
+values can live in `config/views/twig.php` under the `configurators` key.
+
+Runtime state may change at any time: runtime loaders, values of globals that already exist, `CoreExtension` settings
+such as the timezone. To change it once the engine exists, pass a **hook** to `TwigEngine::configure()`: a closure or an
+`EnvironmentConfiguratorInterface`, as for configurators. It runs on every environment created so far and on each one
+created later:
+
+```php
+use Spiral\Boot\Bootloader\Bootloader;
+use Spiral\Boot\EnvironmentInterface;
+use Spiral\Twig\TwigEngine;
+use Twig\Environment;
+use Twig\Extension\CoreExtension;
+
+class TwigTimezoneBootloader extends Bootloader
+{
+    public function boot(TwigEngine $engine, EnvironmentInterface $env): void
+    {
+        $timezone = (string) $env->get('APP_TIMEZONE', 'UTC');
+
+        $engine->configure(
+            static fn(Environment $twig) => $twig->getExtension(CoreExtension::class)->setTimezone($timezone),
+        );
+    }
+}
+```
+
+Call `configure()` once, while the application boots, not per request: hooks are kept for the lifetime of the engine,
+and the environments are shared by all requests, so in a long-running worker a per-request hook leaks into concurrent
+requests and piles up. Pass per-request data in the render data or through `Spiral\Views\GlobalVariablesInterface`. A
+hook or configurator cannot call `configure()` itself: that throws a `LogicException`.
+
+The hook also reaches the engine that `ViewsInterface` renders through: `ViewManager` keeps a copy of the engine made by
+`withLoader()`, and the copies share their hooks. A hook that throws, e.g. on a new function once an environment is
+initialized, is not kept; what it changed in other environments before stays.
+
 ### Escaping by file extension
 
 The engine sets the Twig `autoescape` option to `'name'`, so the escaping strategy follows the template extension. The
@@ -115,7 +186,7 @@ return [
   template.
 - A syntax error in the rendered template itself comes out as `Spiral\Twig\Exception\SyntaxException`, a
   `Spiral\Views\Exception\CompileException`.
-- An invalid `config/views/twig.php` entry, or an extension or processor of the wrong type, throws
+- An invalid `config/views/twig.php` entry, or an extension, processor or configurator of the wrong type, throws
   `Spiral\Twig\Exception\ConfigException` when the engine is created.
 
 `catch (\Spiral\Views\Exception\ViewException $e)` covers rendering and syntax errors.

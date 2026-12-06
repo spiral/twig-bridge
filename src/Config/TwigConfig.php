@@ -6,6 +6,7 @@ namespace Spiral\Twig\Config;
 
 use Spiral\Core\Container\Autowire;
 use Spiral\Core\InjectableConfig;
+use Spiral\Twig\EnvironmentConfiguratorInterface;
 use Spiral\Twig\Exception\ConfigException;
 
 final class TwigConfig extends InjectableConfig
@@ -16,6 +17,7 @@ final class TwigConfig extends InjectableConfig
         'options' => [],
         'extensions' => [],
         'processors' => [],
+        'configurators' => [],
     ];
 
     /**
@@ -45,6 +47,28 @@ final class TwigConfig extends InjectableConfig
     public function getProcessors(): array
     {
         return $this->wireAll($this->section('processors'));
+    }
+
+    /**
+     * @return list<Autowire|object> Configured objects, closures included, are returned as is, class names are
+     *         wrapped in Autowire.
+     * @throws ConfigException When a string is not the name of an `EnvironmentConfiguratorInterface` class.
+     */
+    public function getConfigurators(): array
+    {
+        $configurators = $this->section('configurators');
+        /** @var mixed $configurator */
+        foreach ($configurators as $configurator) {
+            if (\is_string($configurator) && !\is_subclass_of($configurator, EnvironmentConfiguratorInterface::class)) {
+                throw new ConfigException(\sprintf(
+                    'The Twig configurator `%s` is not a class implementing %s.',
+                    $configurator,
+                    EnvironmentConfiguratorInterface::class,
+                ));
+            }
+        }
+
+        return $this->wireAll($configurators);
     }
 
     /**

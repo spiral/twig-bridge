@@ -13,15 +13,18 @@ use Spiral\Core\FactoryInterface;
 use Spiral\Translator\TranslatorInterface;
 use Spiral\Translator\Views\LocaleProcessor;
 use Spiral\Twig\Config\TwigConfig;
+use Spiral\Twig\EnvironmentConfiguratorInterface;
 use Spiral\Twig\Exception\ConfigException;
 use Spiral\Twig\Extension\ContainerExtension;
 use Spiral\Twig\Extension\TranslatorExtension;
+use Spiral\Twig\Internal\EnvironmentHooks;
 use Spiral\Twig\TwigCache;
 use Spiral\Twig\TwigEngine;
 use Spiral\Views\Bootloader\ViewsBootloader;
 use Spiral\Views\Config\ViewsConfig;
 use Spiral\Views\Processor\ContextProcessor;
 use Spiral\Views\ProcessorInterface;
+use Twig\Environment;
 use Twig\Extension\ExtensionInterface;
 
 final class TwigBootloader extends Bootloader
@@ -40,6 +43,7 @@ final class TwigBootloader extends Bootloader
             'options' => [],
             'extensions' => [ContainerExtension::class],
             'processors' => [ContextProcessor::class],
+            'configurators' => [],
         ]);
 
         $views->addEngine(TwigEngine::class);
@@ -62,6 +66,22 @@ final class TwigBootloader extends Bootloader
     public function addProcessor(mixed $processor): void
     {
         $this->config->modify(TwigConfig::CONFIG, new Append('processors', null, $processor));
+    }
+
+    /**
+     * Adds a configurator the engine runs on every Twig environment, one per view context, before the environment
+     * initializes its extensions on the first compile: the place for functions, filters, tests, globals and other
+     * changes Twig accepts only until then.
+     *
+     * Call it in `init()`: once the engine is created, the config is frozen. A closure must take the environment,
+     * by value, as its only argument, and a string must name a class implementing the interface; otherwise creating
+     * the engine throws a `ConfigException`. Other callables are not accepted.
+     *
+     * @param \Closure(Environment): void|EnvironmentConfiguratorInterface|Autowire|class-string<EnvironmentConfiguratorInterface> $configurator
+     */
+    public function addConfigurator(mixed $configurator): void
+    {
+        $this->config->modify(TwigConfig::CONFIG, new Append('configurators', null, $configurator));
     }
 
     private function twigEngine(
@@ -90,12 +110,27 @@ final class TwigBootloader extends Bootloader
             $processors[] = $this->resolve($processor, ProcessorInterface::class, $factory);
         }
 
+        $configurators = [];
+        foreach ($config->getConfigurators() as $configurator) {
+            if ($configurator instanceof \Closure) {
+                EnvironmentHooks::acceptsEnvironment($configurator) or throw new ConfigException(\sprintf(
+                    'A Twig configurator closure must take a %s, by value, as its only argument.',
+                    Environment::class,
+                ));
+                /** @var \Closure(Environment): void $configurator */
+                $configurators[] = $configurator;
+                continue;
+            }
+
+            $configurators[] = $this->resolve($configurator, EnvironmentConfiguratorInterface::class, $factory);
+        }
+
         $cache = null;
         if ($viewConfig->isCacheEnabled()) {
             $cache = new TwigCache($viewConfig->getCacheDirectory());
         }
 
-        return new TwigEngine($cache, $config->getOptions(), $extensions, $processors);
+        return new TwigEngine($cache, $config->getOptions(), $extensions, $processors, $configurators);
     }
 
     /**

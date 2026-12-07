@@ -1,5 +1,5 @@
 ---
-name: spiral-twig-bridge
+name: spiral-twig
 description: Twig templates in a Spiral application through spiral/twig-bridge — installing TwigBootloader, adding Twig extensions, functions, globals or runtime settings, rendering `*.twig` views per locale, using `Twig\Environment` from the container, escaping, the compiled-template cache, render and config errors, and upgrading from 2.x.
 ---
 

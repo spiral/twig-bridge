@@ -33,7 +33,7 @@ composer require spiral/twig-bridge
 [![License](https://img.shields.io/packagist/l/spiral/twig-bridge.svg?style=flat-square)](LICENSE)
 [![Total Downloads](https://img.shields.io/packagist/dt/spiral/twig-bridge.svg?style=flat-square)](https://packagist.org/packages/spiral/twig-bridge/stats)
 
-Requires PHP 8.2+, Spiral components 3.16+ (`spiral/boot`, `config`, `core`, `files`, `views` — all part of `spiral/framework`) and Twig 3.31.1+. `spiral/translator` is optional. Upgrading from 2.x: see [UPGRADE.md](UPGRADE.md).
+Upgrading from 2.x: see [UPGRADE.md](UPGRADE.md).
 
 Add `Spiral\Twig\Bootloader\TwigBootloader` to the bootloaders of your application:
 
@@ -278,7 +278,7 @@ translation renders the source string with placeholders filled in.
 
 ## Agent skills
 
-The bridge comes with the `spiral-twig-bridge` [Agent Skill](https://agentskills.io) for coding agents such as Claude
+The bridge comes with the `spiral-twig` [Agent Skill](https://agentskills.io) for coding agents such as Claude
 Code and Codex, so an agent can wire the bootloaders, add Twig functions and runtime settings in the right place,
 render per locale, handle render errors and upgrade an app from 2.x.
 
@@ -291,14 +291,3 @@ composer require --dev llm/skills
 On every `composer install` and `update` the plugin copies the skills of the project's packages into `.agents/skills/`,
 so they match the installed version of the bridge. The first time, it offers to link them into the agent directories
 the project has, such as `.claude/skills/` for Claude Code.
-
-### Set up by hand
-
-If you skipped the first-run offer or installed with `--no-interaction`, create `skills.json` next to `composer.json`
-and run `composer skills:update`. A `.claude/skills/` that already holds files has to be moved out of the way first.
-
-```json
-{"aliases": [".claude/skills"]}
-```
-
-`composer skills:show` lists the skills found and where they come from.

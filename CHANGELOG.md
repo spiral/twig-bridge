@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.1.0](https://github.com/spiral/twig-bridge/compare/v3.0.0...v3.1.0) (2026-12-07)
+
+
+### Features
+
+* rename the agent skill to spiral-twig ([#63](https://github.com/spiral/twig-bridge/issues/63)) ([56ea485](https://github.com/spiral/twig-bridge/commit/56ea48532a28a2ed291a63db711ce861ce8a299e))
+
+
+### Documentation
+
+* drop the requirements line and the llm/skills setup details from the README ([56ea485](https://github.com/spiral/twig-bridge/commit/56ea48532a28a2ed291a63db711ce861ce8a299e))
+
 ## [3.0.0](https://github.com/spiral/twig-bridge/compare/v2.1.0...v3.0.0) (2026-12-06)
 
 

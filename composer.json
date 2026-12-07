@@ -51,7 +51,7 @@
         "testo/testo": "^0.10.62"
     },
     "suggest": {
-        "llm/skills": "Installs the bundled spiral-twig-bridge agent skill for coding agents such as Claude Code and Codex (require it with --dev)",
+        "llm/skills": "Installs the bundled spiral-twig agent skill for coding agents such as Claude Code and Codex (require it with --dev)",
         "spiral/translator": "Enables the trans function/filter and locale() in templates once TranslatorInterface is bound; [[...]] locale blocks also need spiral/framework"
     },
     "autoload": {

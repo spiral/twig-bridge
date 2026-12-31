@@ -51,6 +51,9 @@ final class TwigBootloader extends Bootloader
     /** @var \WeakMap<ContainerInterface, true>|null Containers currently building the `TwigEngine` singleton. */
     private static ?\WeakMap $buildingEngine = null;
 
+    /**
+     * @param ConfiguratorInterface<*> $config
+     */
     public function __construct(
         private readonly ConfiguratorInterface $config,
     ) {}
@@ -95,7 +98,7 @@ final class TwigBootloader extends Bootloader
      * by value, as its only argument, and a string must name a class implementing the interface; otherwise creating
      * the engine throws a `ConfigException`. Other callables are not accepted.
      *
-     * @param \Closure(Environment): void|EnvironmentConfiguratorInterface|Autowire|class-string<EnvironmentConfiguratorInterface> $configurator
+     * @param \Closure(Environment): void|EnvironmentConfiguratorInterface|Autowire<*>|class-string<EnvironmentConfiguratorInterface> $configurator
      */
     public function addConfigurator(mixed $configurator): void
     {

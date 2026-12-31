@@ -12,6 +12,8 @@
     strictBinaryOperands="true"
     resolveFromConfigFile="false"
     findUnusedCode="false"
+    errorBaseline="vendor-bin/psalm/psalm-baseline.xml"
+    findUnusedBaselineEntry="true"
 >
     <projectFiles>
         <directory name="src" />

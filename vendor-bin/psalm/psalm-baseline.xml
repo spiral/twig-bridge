@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<files psalm-version="7.60.0@57fc321ab4ec379d9d70e04b6c1f090b0d508a09">
+  <file src="src/Config/TwigConfig.php">
+    <PossiblyUndefinedStringArrayOffset>
+      <code><![CDATA[$this->config['extensions']]]></code>
+      <code><![CDATA[$this->config['options']]]></code>
+      <code><![CDATA[$this->config['processors']]]></code>
+    </PossiblyUndefinedStringArrayOffset>
+  </file>
+</files>

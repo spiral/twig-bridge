@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.1](https://github.com/spiral/twig-bridge/compare/v3.1.0...v3.1.1) (2027-01-01)
+
+
+### Code Refactoring
+
+* name the type arguments of generic Spiral types in docblocks ([7fb6d8e](https://github.com/spiral/twig-bridge/commit/7fb6d8ebaa5e5d152e97154f79aac006dfe6c157))
+
 ## [3.1.0](https://github.com/spiral/twig-bridge/compare/v3.0.0...v3.1.0) (2026-12-07)
 
 
